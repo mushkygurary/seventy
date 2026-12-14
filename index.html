@@ -114,7 +114,7 @@ header .gear{position:absolute;right:8px;top:-6px}
 
 <style>
 section.view{display:none;padding:18px 0}
-section.view.on{display:block}
+section.view.on{display:block;animation:vin .2s ease}@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
 .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .sp{flex:1}
@@ -405,7 +405,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
 nav button{background:none;border:0;min-height:62px;font-family:var(--fd);font-weight:700;font-size:15px;color:var(--mute);border-top:4px solid transparent}
-nav button.on{color:var(--ink);border-top-color:var(--berry)}
+nav button.on{color:var(--ink);border-top-color:var(--berry);background:color-mix(in srgb,var(--peach) 55%,var(--card))}
 </style>
 <nav>
   <button class="on" data-v="today">Today</button>
@@ -541,11 +541,12 @@ function tgtSuggest(){const st=S.settings;if(inTest())return null;
   return null}
 function setTarget(t){const st=S.settings;st.target=t;st.targetW=cur();st.weanSug=false;save('settings',st)}
 
+var curView='today';
 function renderHeader(){
   $('sStreak').textContent=streak();
   $('sLost').textContent=Math.max(0,+(startW()-cur()).toFixed(1));
   const h=new Date().getHours();
-  $('greet').textContent=(isNight(h)?'Night shift':h<12?'Good morning':h<17?'Good afternoon':'Good evening')+(S.settings.name?', '+S.settings.name:'');
+  $('greet').textContent=curView==='progress'?'Progress':curView==='ideas'?'Ideas':(isNight(h)?'Night shift':h<12?'Good morning':h<17?'Good afternoon':'Good evening')+(S.settings.name?', '+S.settings.name:'');
 }
 
 function renderToday(){
@@ -658,10 +659,11 @@ function draw(){
   svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=g;
 }
 const ro=new ResizeObserver(draw);
+function showView(n){curView=n;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===n));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+n));renderHeader();draw()}
 const hdrObs=new IntersectionObserver(([en])=>{const on=!en.isIntersecting;$('topbar').classList.toggle('on',on);$('topbar').setAttribute('aria-hidden',!on);$('topbar').querySelector('.gear').tabIndex=on?0:-1});hdrObs.observe($('hdr'));
 document.addEventListener('click',e=>{const y=e.target.closest('#tgtYes'),n=e.target.closest('#tgtNo');if(!y&&!n)return;const ts=tgtSuggest();if(y&&ts)setTarget(ts.nt);else{const st=S.settings;if(st.weanSug)st.weanSug=false;else st.targetW=cur();save('settings',st)}render()});ro.observe($('chart'));
 
-function applyLook(){const r=document.documentElement,hr=new Date().getHours();r.dataset.look='rose';r.dataset.tint=hr>=5&&hr<12?'sky':hr>=12&&hr<18?'rose':'mauve'}
+function applyLook(){const r=document.documentElement,hr=new Date().getHours();r.dataset.look='rose';r.dataset.tint='rose'}
 setInterval(()=>{if(!syncDay()){applyLook();renderHeader()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(whenSel!=='Now'){whenSel='Now';renderToday()}syncDay()}});
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,syncDay,true));
@@ -739,10 +741,10 @@ document.addEventListener('click',e=>{
   const del=t.closest('[data-del]');if(del){const d=day(today),i=+del.dataset.del,gone=d.foods.splice(i,1)[0];save('d-'+today,d);render();const ls=$('logState');ls.innerHTML='Removed · <button class="ico" style="min-width:0;color:var(--ink);font-size:14px;font-weight:700" id="undoDel">Undo</button>';$('undoDel').onclick=()=>{d.foods.splice(i,0,gone);save();render();ls.textContent=''};setTimeout(()=>{if($('undoDel'))ls.textContent=''},6000);return}
   const wd=t.closest('[data-wdel]');if(wd){delete S.weights[wd.dataset.wdel];save('w-'+wd.dataset.wdel,null);render();return}
   const ad=t.closest('[data-add]');if(ad){const d=day(today);d.steps+= +ad.dataset.add;save('d-'+today,d);render();return}
-  const sb=t.closest('[data-settings]');if(sb){document.querySelector('nav [data-v="progress"]').click();const dt=document.querySelector('#v-progress details');dt.open=true;setTimeout(()=>dt.scrollIntoView({block:'start'}),50);return}
+  const sb=t.closest('[data-settings]');if(sb){const dt=document.querySelector('#v-progress details');dt.open=true;showView('progress');document.querySelector('#v-progress').style.animation='none';dt.scrollIntoView({block:'start',behavior:'instant'});requestAnimationFrame(()=>document.querySelector('#v-progress').style.animation='');return}
   const gb=t.closest('[data-gobk]');if(gb){document.querySelector('nav [data-v="progress"]').click();document.querySelector('#v-progress details').open=true;setTimeout(()=>$('bkCopy').scrollIntoView({block:'center'}),50);return}
   const go=t.closest('[data-go]');if(go){document.querySelector(`nav [data-v="${go.dataset.go}"]`).click();setTimeout(()=>$('wVal').focus(),50);return}
-  const v=t.closest('nav [data-v]');if(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v.dataset.v));window.scrollTo(0,0);draw();return}
+  const v=t.closest('nav [data-v]');if(v){showView(v.dataset.v);window.scrollTo(0,0);return}
 });
 $('entries').addEventListener('change',e=>setTimeout(()=>{const w=e.target.dataset.wi;if(w!==undefined){const d=day(today),f=d.foods[+w],v=e.target.value;if(v){f.when=v;f.tm=WHEN[v]}save('d-'+today,d);render();return}const i=e.target.dataset.ec;if(i===undefined)return;const d=day(today);if(e.target.value===''&&d.foods[+i].q)return;d.foods[+i].c=Math.min(10000,Math.max(0,Math.round(+e.target.value||0)));delete d.foods[+i].q;save('d-'+today,d);render()}));
 $('stepsIn').addEventListener('change',e=>{const d=day(today);d.steps=Math.min(100000,Math.max(0,Math.round(+e.target.value||0)));save('d-'+today,d);render()});
