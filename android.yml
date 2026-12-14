@@ -1,0 +1,50 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Make the Android project
+        run: node android-setup.mjs
+
+      - name: Build the app file
+        env:
+          SEVENTY_KEY: ${{ secrets.SEVENTY_KEY }}
+        run: |
+          if [ -z "$SEVENTY_KEY" ]; then echo "::error::Add the SEVENTY_KEY secret first (Settings, Secrets and variables, Actions)."; exit 1; fi
+          echo "$SEVENTY_KEY" | base64 -d > "$RUNNER_TEMP/seventy.p12"
+          export SEVENTY_KEYSTORE="$RUNNER_TEMP/seventy.p12"
+          cd build-android/android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Seventy.apk"
+
+      - name: Save the app file on this run
+        uses: actions/upload-artifact@v7
+        with:
+          path: Seventy.apk
+          archive: false
+
+      - name: Put the app file on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "Seventy Android app" --notes "Tap Seventy.apk below to download the newest build."
+          gh release upload android Seventy.apk --clobber
