@@ -222,7 +222,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 
   <div class="card">
     <h2 style="font-size:20px">Steps</h2>
-    <input class="in" style="margin-top:10px" type="number" inputmode="numeric" id="stepsIn" aria-label="Steps today" placeholder="Steps from your tracker"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px"><button class="chipbtn" data-add="1200" title="Adds about 1,200 steps">+10 min workout</button><button class="chipbtn" data-add="3500" title="Adds about 3,500 steps">+30 min walk</button></div><button class="chipbtn" id="hcBtn" type="button" style="display:none;margin-top:8px">Connect Fitbit</button>
+    <input class="in" style="margin-top:10px" type="number" inputmode="numeric" id="stepsIn" aria-label="Steps today" placeholder="Steps from your tracker"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px"><button class="chipbtn" data-add="1200" title="Adds about 1,200 steps">+10 min workout</button><button class="chipbtn" data-add="3500" title="Adds about 3,500 steps">+30 min walk</button></div><button class="chipbtn" id="hcBtn" type="button" style="display:none;margin-top:8px">Connect Fitbit</button><div class="small" id="hcInfo" hidden style="margin-top:6px"></div>
     <div class="bar" style="margin-top:12px"><i id="stepBar"></i></div>
     <div class="small" id="stepNote" style="margin-top:6px"></div>
   </div>
@@ -930,16 +930,17 @@ render();
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
 const hc=(m,o)=>CAP.nativePromise('HealthPlugin',m,o||{});
 let hcBusy=false,hcState='';
-function hcShow(st){hcState=st;const b=$('hcBtn');if(!b)return;b.style.display=st==='on'?'none':'';b.textContent=st==='none'?'Get Health Connect':'Connect Fitbit'}
+function hcShow(st){hcState=st;const b=$('hcBtn');if(!b)return;b.style.display='';b.textContent=st==='none'?'Get Health Connect':st==='on'?'Sync steps now':'Connect Fitbit'}
+function hcInfo(t){const el=$('hcInfo');if(el){el.hidden=!t;el.textContent=t||''}}
 async function hcSteps(ask){
   if(!NATIVE||hcBusy)return;hcBusy=true;
   try{
-    const a=await hc('isHealthAvailable');if(!a||!a.available){hcShow('none');return}
+    const a=await hc('isHealthAvailable');if(!a||!a.available){hcShow('none');hcInfo('Health Connect isn\u2019t set up on this phone yet. Tap Get Health Connect.');return}
     const has=p=>!!(p&&p.permissions&&p.permissions.READ_STEPS);
     let ok=has(await hc('checkHealthPermissions',{permissions:['READ_STEPS']}));
     let asked=false;try{asked=!!localStorage.getItem('seventy-hc-asked')}catch(e){}
     if(!ok&&(ask||!asked)){try{localStorage.setItem('seventy-hc-asked','1')}catch(e){}ok=has(await hc('requestHealthPermissions',{permissions:['READ_STEPS']}))}
-    hcShow(ok?'on':'off');if(!ok)return;
+    hcShow(ok?'on':'off');if(!ok){hcInfo('Seventy doesn\u2019t have permission to read your steps yet. Tap Connect Fitbit and turn on Steps.');return}
     const st=parse(today);st.setDate(st.getDate()-1);const en=parse(today);en.setDate(en.getDate()+1);
     const r=await hc('queryAggregated',{startDate:st.toISOString(),endDate:en.toISOString(),dataType:'steps',bucket:'day'});
     let ch=false;
@@ -949,12 +950,15 @@ async function hcSteps(ask){
       if(k===today){const d=day(k);if(d.steps!==v){d.steps=v;ch=true}}
       else{const d=day(k);if(v>d.steps){d.steps=v;ch=true}}
     }
+    const tv=((r&&r.aggregatedData)||[]).find(x=>String(x.startDate||'').slice(0,10)===today);
+    const at=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+    hcInfo(tv&&+tv.value>0?'Fitbit steps synced at '+at+': '+fmt(+tv.value)+' today.':'Connected, but Health Connect has no steps for today yet (checked '+at+'). Open the Health app so your watch syncs.');
     if(ch){save();render()}
-  }catch(e){}finally{hcBusy=false}
+  }catch(e){hcInfo('Couldn\u2019t read steps: '+String(e&&e.message||e).slice(0,120))}finally{hcBusy=false}
 }
 if(NATIVE){
   $('hcBtn').onclick=()=>{if(hcState==='none'){hc('showHealthConnectInPlayStore').catch(()=>{});return}
-    hcSteps(true).then(()=>{if(hcState==='off')hc('openHealthConnectSettings').catch(()=>{})})};
+    const wasOn=hcState==='on';hcSteps(true).then(()=>{if(hcState==='off')hc('openHealthConnectSettings').catch(()=>{});else if(wasOn)toast('Steps synced')})};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>hcSteps(false),300)});
   document.addEventListener('resume',()=>setTimeout(()=>hcSteps(false),300));
   setInterval(()=>{if(!document.hidden)hcSteps(false)},5*60e3);
