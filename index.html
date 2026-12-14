@@ -114,6 +114,7 @@ header .gear{position:absolute;right:8px;top:-6px}
 
 <style>
 section.view{display:none;padding:18px 0}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}.confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:cf 1.8s ease-in forwards}@keyframes cf{to{top:105%;transform:rotate(540deg)}}
 section.view.on{display:block;animation:vin .2s ease}@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
 .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -296,6 +297,15 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
     <label class="f" for="sGoalIn">Goal weight</label><input class="in" type="number" id="sGoalIn">
     <label class="f" for="sRew">Rewards, one per line (10 lbs, 20 lbs, …)</label><textarea class="in" id="sRew"></textarea>
     <div class="row" style="margin-top:12px"><button class="chipbtn pri" id="sSave">Save settings</button><span class="small" id="setNote"></span></div>
+    <div id="remBox" hidden>
+      <div class="f" style="margin-top:18px">Reminders</div>
+      <div class="remrow"><label class="sw"><input type="checkbox" data-rem="w"> Morning weigh-in</label><input class="in" type="time" data-remt="w" aria-label="Weigh-in reminder time"></div>
+      <div class="remrow"><label class="sw"><input type="checkbox" data-rem="l"> Log lunch</label><input class="in" type="time" data-remt="l" aria-label="Lunch reminder time"></div>
+      <div class="remrow"><label class="sw"><input type="checkbox" data-rem="d"> Log dinner</label><input class="in" type="time" data-remt="d" aria-label="Dinner reminder time"></div>
+      <div class="small" id="remNote" style="margin-top:6px"></div>
+      <button class="chipbtn" id="remAllow" type="button" hidden style="margin-top:8px">Allow notifications</button>
+    </div>
+    <style>.remrow{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center}.remrow .in{margin:0}</style>
     <div class="f" style="margin-top:18px">Request a change</div>
     <textarea class="in" id="rcIn" style="min-height:56px" placeholder="What should change?"></textarea>
     <div class="row" style="margin-top:8px"><a class="chipbtn cl" id="rcGo" href="https://claude.ai/new" target="_blank" rel="noopener">Send to Claude</a></div>
@@ -541,7 +551,7 @@ function tgtSuggest(){const st=S.settings;if(inTest())return null;
   return null}
 function setTarget(t){const st=S.settings;st.target=t;st.targetW=cur();st.weanSug=false;save('settings',st)}
 
-var curView='today';
+var curView='today',afterRender=()=>{};
 function renderHeader(){
   $('sStreak').textContent=streak();
   $('sLost').textContent=Math.max(0,+(startW()-cur()).toFixed(1));
@@ -584,6 +594,8 @@ function renderToday(){
   $('stepBar').style.width=Math.min(100,d.steps/st.stepGoal*100)+'%';
   const burn=Math.max(0,d.steps-4000)*0.055;
   $('stepNote').textContent=fmt(d.steps)+' of '+fmt(st.stepGoal)+(burn?' · ~'+fmt(burn)+' cal burned':'');
+  const hit=d.steps>=st.stepGoal;$('stepBar').style.background=hit?'var(--ok,#2f7d4f)':'';
+  if(hit){$('stepNote').textContent='Goal reached! '+$('stepNote').textContent;if(!d.stepCel){d.stepCel=1;save();setTimeout(celebrate,250)}}
 }
 
 function foodObj(n,c,p,q){const pg=Math.round(+p);return{n:String(n).slice(0,80),c:q?0:Math.min(10000,Math.max(0,Math.round(+c||0))),...(pg>=0?{p:Math.min(500,pg)}:{}),...(q?{q:true}:{}),...stamp()}}
@@ -668,7 +680,7 @@ setInterval(()=>{if(!syncDay()){applyLook();renderHeader()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(whenSel!=='Now'){whenSel='Now';renderToday()}syncDay()}});
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,syncDay,true));
 let rendering=false,renderAgain=false;
-function render(){if(rendering){renderAgain=true;return}rendering=true;try{for(const f of [fillFavP,applyLook,renderHeader,renderToday,renderProgress,renderExtras]){try{f()}catch(e){console.error(e)}}}finally{rendering=false}if(renderAgain){renderAgain=false;setTimeout(render,0)}}
+function render(){if(rendering){renderAgain=true;return}rendering=true;try{for(const f of [fillFavP,applyLook,renderHeader,renderToday,renderProgress,renderExtras]){try{f()}catch(e){console.error(e)}}}finally{rendering=false;try{afterRender()}catch(e){}}if(renderAgain){renderAgain=false;setTimeout(render,0)}}
 
 const ME=()=>`About me: 32-year-old woman, 5'7", about ${cur()} lbs, goal ${S.settings.goal}. ${S.settings.nursing?"I'm part-time breastfeeding a baby born summer 2026, so don't push me below about 1,800 calories a day.":''} Daily target ${S.settings.target} calories; ${Math.max(0,left())} left today (${fmt(eaten(today))} eaten). Protein goal ${S.settings.protein} g; ${fmt(protIn(today))} g so far today.
 I keep kosher, so only suggest kosher foods, and don't comment on kosher rules.
@@ -851,12 +863,13 @@ function weekStats(){const ks=[];for(let i=1;i<=7;i++){const d=parse(today);d.se
   const before=wl.filter(x=>x.d<=cut).pop()||(wl.length>1?wl[0]:null);
   const chg=lastW&&before&&lastW.d!==before.d?lastW.w-before.w:null;
   const steps=ks.map(k=>(S.days[k]||{}).steps||0).filter(x=>x>0);
-  return{n:logged.length,cal:avg(eaten),prot:avg(protIn),steps:steps.length?steps.reduce((a,b)=>a+b,0)/steps.length:null,chg,water:avg(k=>(S.days[k]||{}).water||0)}}
+  let best=null;ks.forEach(k=>{const v=(S.days[k]||{}).steps||0;if(v>0&&(!best||v>best.v))best={k,v}});
+  return{n:logged.length,cal:avg(eaten),prot:avg(protIn),steps:steps.length?steps.reduce((a,b)=>a+b,0)/steps.length:null,chg,water:avg(k=>(S.days[k]||{}).water||0),best}}
 function weekHTML(w,title){const c=(v,u)=>v==null?'–':fmt(v)+(u||'');
   return `<h3 style="font-size:18px">${title}</h3><div class="stats" style="margin:10px 0 0">
   <div class="stat"><b>${c(w.cal)}</b><span>avg calories</span></div><div class="stat"><b>${c(w.prot,' g')}</b><span>avg protein</span></div>
   <div class="stat"><b>${w.chg==null?'–':(w.chg>0?'+':'')+w.chg.toFixed(1)}</b><span>lbs this week</span></div><div class="stat"><b>${c(w.steps)}</b><span>avg steps</span></div>
-  <div class="stat"><b>${w.n} / 7</b><span>days logged</span></div><div class="stat"><b>${w.water==null?'–':w.water.toFixed(1)}</b><span>avg glasses of water</span></div></div>${w.n?`<div class="row" style="margin-top:12px"><a class="chipbtn cl" href="${esc(weekLink())}" target="_blank" rel="noopener">Ask Claude about my week</a><button class="linkbtn" type="button" data-wkcopy>Copy</button><span class="small" data-wknote></span></div>`:''}`}
+  <div class="stat"><b>${w.n} / 7</b><span>days logged</span></div><div class="stat"><b>${w.water==null?'–':w.water.toFixed(1)}</b><span>avg glasses of water</span></div></div>${w.best?`<div class="small" style="margin-top:10px">Best step day: <b>${parse(w.best.k).toLocaleDateString(undefined,{weekday:'long'})}</b>, ${fmt(w.best.v)} steps</div>`:''}${w.n?`<div class="row" style="margin-top:12px"><a class="chipbtn cl" href="${esc(weekLink())}" target="_blank" rel="noopener">Ask Claude about my week</a><button class="linkbtn" type="button" data-wkcopy>Copy</button><span class="small" data-wknote></span></div>`:''}`}
 function mlist(){return Object.entries(S.meas||{}).map(([d,m])=>({d,...m})).sort((a,b)=>a.d<b.d?-1:1)}
 function renderExtras(){const st=S.settings,d=day(today);
   $('waterTxt').textContent=(d.water||0)+' / '+st.waterGoal;const wn=d.water||0;$('wQuickN').textContent=wn>st.waterGoal?wn+' glasses':wn+'/'+st.waterGoal;$('wQuickN').style.color=wn>=st.waterGoal?'var(--ok,#2f7d4f)':'';$('waterTxt').style.color=(d.water||0)>=st.waterGoal?'var(--ok,#2f7d4f)':'';
@@ -875,6 +888,7 @@ $('mForm').onsubmit=e=>{e.preventDefault();const d=$('mDate').value,wa=parseFloa
   S.meas=S.meas||{};S.meas[d]={...(wa>15&&wa<90?{waist:wa}:{}),...(hi>15&&hi<90?{hips:hi}:{})};save();$('mWaist').value='';$('mHips').value='';renderExtras();toast('Measurement saved')};
 document.addEventListener('click',e=>{const m=e.target.closest('[data-mdel]');if(m){delete S.meas[m.dataset.mdel];save();renderExtras()}});
 
+function celebrate(){toast('You hit your steps goal! 🎉');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cs=['#F78D7D','#FFCCBB','#947481','#9BB9C3','#CB9897'],box=document.createElement('div');box.className='confetti';for(let i=0;i<28;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cs[i%cs.length];p.style.animationDelay=Math.random()*.3+'s';p.style.transform='rotate('+Math.random()*360+'deg)';box.appendChild(p)}document.body.appendChild(box);setTimeout(()=>box.remove(),2200)}catch(e){}}
 function toast(m){const t=$('toast');if(!t)return;buzz();t.textContent=m;t.classList.add('on');clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.classList.remove('on'),1800)}
 const buzz=()=>{try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}};
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,a.btn,a.chipbtn,.idea,label.photo,summary');if(!b||b.disabled)return;b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),140)},{passive:true});
@@ -944,7 +958,54 @@ if(NATIVE){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>hcSteps(false),300)});
   document.addEventListener('resume',()=>setTimeout(()=>hcSteps(false),300));
   setInterval(()=>{if(!document.hidden)hcSteps(false)},5*60e3);
-  hcSteps(false);
+
+  // Home screen widget: calories left and steps
+  const wg=()=>{try{const st=S.settings,d=day(today);CAP.nativePromise('SeventyWidget','update',{left:Math.round(st.target-eaten(today)),target:Math.round(st.target),steps:d.steps||0,stepGoal:Math.round(st.stepGoal),date:today}).catch(()=>{})}catch(e){}};
+
+  // Phone reminders
+  const LN=(m,o)=>CAP.nativePromise('LocalNotifications',m,o||{});
+  const REM=[{k:'w',t:'07:30',title:'Time to weigh in',body:'Step on the scale after the first feed, then log it in Seventy.'},
+    {k:'l',t:'13:30',title:'What did you have for lunch?',body:'Take 10 seconds to log it in Seventy.'},
+    {k:'d',t:'19:30',title:'Log your dinner',body:'Add dinner now so tonight’s night bank is right.'}];
+  const remCfg=()=>{const st=S.settings;const r=st.rem=st.rem&&typeof st.rem==='object'&&!Array.isArray(st.rem)?st.rem:{};
+    REM.forEach(x=>{const v=r[x.k]=r[x.k]&&typeof r[x.k]==='object'?r[x.k]:{};v.on=v.on!==false;if(!/^\d{2}:\d{2}$/.test(v.t||''))v.t=x.t});return r};
+  const mins=f=>sk(f.tm);
+  const doneToday=k=>{const d=day(today),f=d.foods;
+    if(k==='w')return !!(S.weights[key(new Date())]||S.weights[today]);
+    if(k==='l')return f.some(x=>x.when==='Lunch'||(!x.when&&mins(x)>=660&&mins(x)<960));
+    if(k==='d')return f.some(x=>x.when==='Dinner'||(!x.when&&mins(x)>=960&&mins(x)<1380));return false};
+  let remPerm='',remSig='',remBusy=false,remInit=false;
+  async function remPermCheck(ask){try{let p=await LN('checkPermissions');remPerm=p&&p.display||'';
+      if(ask&&remPerm!=='granted'){p=await LN('requestPermissions');remPerm=p&&p.display||remPerm}}catch(e){remPerm='error'}
+    remShow()}
+  function remShow(){const r=remCfg();$('remBox').hidden=false;
+    document.querySelectorAll('[data-rem]').forEach(c=>c.checked=r[c.dataset.rem].on);
+    document.querySelectorAll('[data-remt]').forEach(t=>{if(document.activeElement!==t)t.value=r[t.dataset.remt].t});
+    const anyOn=REM.some(x=>r[x.k].on);
+    $('remAllow').hidden=!(anyOn&&remPerm&&remPerm!=='granted'&&remPerm!=='error');
+    $('remNote').textContent=!anyOn?'Reminders are off.':remPerm==='granted'?'Reminders are on. They skip any meal or weigh-in you already logged.':remPerm&&remPerm!=='error'?'Notifications are turned off for Seventy, so reminders can’t show yet.':''}
+  async function remSchedule(force){if(remBusy)return;remBusy=true;
+    try{const r=remCfg(),now=new Date(),list=[];
+      if(remPerm==='granted')for(let i=0;i<7;i++)REM.forEach((x,j)=>{const v=r[x.k];if(!v.on)return;const[H,M]=v.t.split(':').map(Number);
+        const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,H,M,0,0);if(at-now<60e3)return;if(i===0&&doneToday(x.k))return;
+        list.push({id:7000+i*10+j,title:x.title,body:x.body,schedule:{at:at.toISOString(),allowWhileIdle:true},smallIcon:'ic_stat_seventy',iconColor:'#947481',isExactNotification:false})});
+      const sig=JSON.stringify(list.map(n=>[n.id,n.schedule.at]));
+      if(!force&&sig===remSig)return;
+      const ids=[];for(let i=0;i<7;i++)for(let j=0;j<REM.length;j++)ids.push({id:7000+i*10+j});
+      await LN('cancel',{notifications:ids}).catch(()=>{});
+      if(list.length)await LN('schedule',{notifications:list});
+      remSig=sig}catch(e){remSig=''}finally{remBusy=false}}
+  document.addEventListener('change',e=>{const c=e.target.closest('[data-rem]'),t=e.target.closest('[data-remt]');if(!c&&!t)return;const r=remCfg();
+    if(c)r[c.dataset.rem].on=c.checked;
+    if(t&&/^\d{2}:\d{2}$/.test(t.value))r[t.dataset.remt].t=t.value;
+    save();(async()=>{if(c&&c.checked&&remPerm!=='granted')await remPermCheck(true);remShow();remSchedule(true);toast('Reminders saved')})()});
+  $('remAllow').onclick=async()=>{await remPermCheck(true);if(remPerm!=='granted')$('remNote').textContent='Android didn’t allow it. Open your phone’s Settings → Apps → Seventy → Notifications, and turn them on.';remSchedule(true)};
+
+  let arT=0;afterRender=()=>{clearTimeout(arT);arT=setTimeout(()=>{wg();if(remInit)remSchedule(false)},700)};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&remInit)remPermCheck(false).then(()=>remSchedule(true))});
+  hcSteps(false).finally(()=>setTimeout(async()=>{let asked=false;try{asked=!!localStorage.getItem('seventy-rem-asked')}catch(e){}
+    const r=remCfg();await remPermCheck(!asked&&REM.some(x=>r[x.k].on));try{localStorage.setItem('seventy-rem-asked','1')}catch(e){}
+    remInit=true;remSchedule(true);wg()},600));
 }
 
 if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
