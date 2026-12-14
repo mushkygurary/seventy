@@ -100,7 +100,11 @@ section.view.on{display:block}
 .small{font-size:13px;color:var(--mute)}
 .bar{height:12px;background:var(--grey);border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--gold);border-radius:99px;width:0;transition:width .4s}
-.btn{min-height:48px;border-radius:12px;border:0;background:var(--berry);color:#2a1d1a;padding:10px 18px;font-weight:700;font-size:17px}
+.btn{min-height:44px;border-radius:12px;border:0;background:var(--berry);color:#2a1d1a;padding:8px 16px;font-weight:700;font-size:16px}
+.chipbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+.chipbtn.pri{background:var(--berry);border-color:var(--berry);color:#2a1d1a}
+.chipbtn.cl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mauve)}
+.linkbtn{border:0;background:none;color:var(--mute);font:600 14px Inter,system-ui,sans-serif;min-height:40px;padding:0 6px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--berry)}
 .in{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px}
 .test{background:var(--gold);color:#2a1d1a;border-radius:18px;padding:14px 16px;margin-bottom:14px}
@@ -113,6 +117,13 @@ section.view.on{display:block}
 .ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .ring b{font-family:var(--fd);font-size:34px;line-height:1}
 .mini{display:grid;gap:6px;font-size:15px}
+.wat{display:inline-flex;align-items:center;gap:6px}
+.wbtn{min-width:0}
+#wQuick{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-color:#9BB9C3}
+#wQuick.pop svg{animation:pop .35s ease}
+@keyframes pop{50%{transform:scale(1.3)}}
+#wQuickN{font-weight:600}
+.wbtn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;width:30px;height:30px;padding:0;font-size:17px;line-height:1;font-family:Inter,system-ui,sans-serif}
 .mini span{display:flex;justify-content:space-between;gap:8px;white-space:nowrap;border-bottom:1px solid var(--line);padding-bottom:4px}
 @media(max-width:380px){.ringrow{grid-template-columns:minmax(0,1fr);justify-items:center}}
 </style>
@@ -122,6 +133,7 @@ section.view.on{display:block}
   <div class="test" id="tgtBox" hidden></div>
   <div class="test" id="testBox"></div>
   <div class="warn" id="todayWarn"></div>
+  <div class="card" id="sunBox" hidden></div>
   <div class="card ringrow">
     <div class="ring"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="17" fill="none" stroke="var(--grey)" stroke-width="5"/><circle id="ringArc" cx="21" cy="21" r="17" fill="none" stroke="var(--berry)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><div><b id="left">2000</b><span class="small" id="leftLbl">left</span></div></div>
     <div class="mini">
@@ -130,6 +142,7 @@ section.view.on{display:block}
       <span>Protein <b id="prot">0 / 110 g</b></span>
       <span>Night bank <b id="night">0 / 300</b></span>
       <span>Steps <b id="stepsTxt">0</b></span>
+      <span>Water <b class="wat"><button class="wbtn" data-water="-1" aria-label="One less glass">−</button><b id="waterTxt">0 / 8</b><button class="wbtn" data-water="1" aria-label="One more glass">+</button></b></span>
     </div>
   </div>
 
@@ -148,6 +161,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .when,.favs{scrollbar-width:none;-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}
 .when::-webkit-scrollbar,.favs::-webkit-scrollbar{display:none}
 .sug{margin-top:10px;display:grid;gap:6px}
+.sug[hidden],#bkWrap[hidden]{display:none}
 .sug button{display:flex;justify-content:space-between;gap:10px;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:44px;font-size:15px}
 .sug button b{flex:none}
 .sug a{color:var(--ink);font-weight:600}
@@ -166,9 +180,12 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
     <div class="when" id="whenPick"></div>
     <div class="tools">
       <button class="btn" id="logBtn">Add</button>
+      <button class="btn ghost" id="wQuick" data-water="1" type="button" aria-label="Add a glass of water"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M13 3C13 3 5 11.6 5 16.5a8 8 0 0 0 16 0C21 11.6 13 3 13 3z" fill="#9BB9C3"/><ellipse cx="9.6" cy="16.6" rx="1.8" ry="3" fill="#fff" opacity=".7"/><circle cx="21.5" cy="7" r="5.5" fill="#F78D7D"/><path d="M21.5 4.6v4.8M19.1 7h4.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span id="wQuickN">0/8</span></button>
       <span class="small" id="logState"></span>
     </div>
     <div class="sug" id="sug"></div>
+    <button class="ico" style="font-size:14px;min-width:0;padding:0 2px;color:var(--ink);font-weight:600;margin-top:6px" id="yBtn" type="button">Repeat from yesterday</button>
+    <div class="sug" id="yList" hidden></div>
     <div class="row" style="margin-top:12px"><span class="lbl sp">One tap</span><button class="ico" style="font-size:14px;min-width:0;padding:0 4px" id="favEdit">Edit</button></div>
     <div class="favs" id="favs"></div>
   </div>
@@ -180,7 +197,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 
   <div class="card">
     <h2 style="font-size:20px">Steps</h2>
-    <input class="in" style="margin-top:10px" type="number" inputmode="numeric" id="stepsIn" aria-label="Steps today" placeholder="Steps from your tracker"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px"><button class="btn ghost" style="font-size:15px;padding:8px" data-add="1200" title="Adds about 1,200 steps">+10 min workout</button><button class="btn ghost" style="font-size:15px;padding:8px" data-add="3500" title="Adds about 3,500 steps">+30 min walk</button></div>
+    <input class="in" style="margin-top:10px" type="number" inputmode="numeric" id="stepsIn" aria-label="Steps today" placeholder="Steps from your tracker"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px"><button class="chipbtn" data-add="1200" title="Adds about 1,200 steps">+10 min workout</button><button class="chipbtn" data-add="3500" title="Adds about 3,500 steps">+30 min walk</button></div>
     <div class="bar" style="margin-top:12px"><i id="stepBar"></i></div>
     <div class="small" id="stepNote" style="margin-top:6px"></div>
   </div>
@@ -232,6 +249,13 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
     <div class="stat"><b id="stLeft">70</b><span>lbs to go</span></div>
     <div class="stat"><b id="stEta">–</b><span>goal date at this pace</span></div>
   </div>
+  <div class="card" id="weekCard"></div>
+  <div class="card">
+    <h3 style="font-size:18px">Measurements</h3>
+    <div class="small" id="mNote" style="margin:2px 0 10px"></div>
+    <form class="form" id="mForm"><input class="in" type="date" id="mDate" aria-label="Date"><input class="in" type="number" step="0.25" inputmode="decimal" id="mWaist" placeholder="Waist (in)" aria-label="Waist in inches"><input class="in" type="number" step="0.25" inputmode="decimal" id="mHips" placeholder="Hips (in)" aria-label="Hips in inches"><button class="btn" type="submit">Save</button></form>
+    <ul class="wlist" id="mList"></ul>
+  </div>
   <div class="card">
     <h3 style="font-size:18px;margin-bottom:6px">Rewards every 10 lbs</h3>
     <ul class="miles" id="miles"></ul>
@@ -241,21 +265,82 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
     <label class="f" for="sName">My name</label><input class="in" type="text" id="sName">
     <label class="f" for="sTgt">Daily calorie target</label><input class="in" type="number" id="sTgt">
     <label class="f" for="sProt">Daily protein goal (g)</label><input class="in" type="number" id="sProt">
+    <label class="f" for="sWater">Water goal (glasses)</label><input class="in" type="number" id="sWater">
     <label class="f" for="sNight">Night bank (calories)</label><input class="in" type="number" id="sNight">
     <label class="sw"><input type="checkbox" id="sNurse"> Still nursing</label>
     <label class="f" for="sStepG">Daily step goal</label><input class="in" type="number" id="sStepG">
     <label class="f" for="sGoalIn">Goal weight</label><input class="in" type="number" id="sGoalIn">
     <label class="f" for="sRew">Rewards, one per line (10 lbs, 20 lbs, …)</label><textarea class="in" id="sRew"></textarea>
-    <div class="row" style="margin-top:12px"><button class="btn" id="sSave">Save</button><span class="small" id="setNote"></span></div>
+    <div class="row" style="margin-top:12px"><button class="chipbtn pri" id="sSave">Save settings</button><span class="small" id="setNote"></span></div>
     <div class="f" style="margin-top:18px">Request a change</div>
-    <textarea class="in" id="rcIn" style="min-height:80px" placeholder="What should change?"></textarea>
-    <div class="row" style="margin-top:8px"><a class="btn ghost" id="rcGo" href="https://claude.ai/new" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Send to Claude</a></div>
+    <textarea class="in" id="rcIn" style="min-height:56px" placeholder="What should change?"></textarea>
+    <div class="row" style="margin-top:8px"><a class="chipbtn cl" id="rcGo" href="https://claude.ai/new" target="_blank" rel="noopener">Send to Claude</a></div>
     <div class="f" style="margin-top:18px">Backup</div>
-    <div class="row"><button class="btn ghost" id="bkCopy" type="button">Copy backup</button><span class="small" id="bkNote"></span></div>
-    <label class="f" for="bkIn">Paste backup to restore</label><textarea class="in" id="bkIn" style="min-height:80px"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn ghost" id="bkGo" type="button">Restore</button></div>
+    <div class="row" style="gap:8px"><button class="chipbtn" id="bkCopy" type="button">Copy backup</button><button class="chipbtn" id="bkOpen" type="button">Restore</button><span class="small" id="bkNote"></span></div>
+    <div id="bkWrap" hidden><textarea class="in" id="bkIn" style="min-height:64px;margin-top:8px" aria-label="Paste backup" placeholder="Paste backup here"></textarea>
+    <div class="row" style="margin-top:8px"><button class="chipbtn pri" id="bkGo" type="button">Restore</button></div></div>
     <div class="f" style="margin-top:18px">Test week</div>
-    <div class="row"><button class="btn ghost" id="reTest">Restart test week</button></div>
+    <div class="row"><button class="chipbtn" id="reTest">Restart test week</button></div>
+  </details>
+  <details class="card plan" id="planBox">
+    <summary style="min-height:44px;display:flex;align-items:center;font-weight:600">My plan</summary>
+  <div class="pc">
+    
+    <p>Test one honest week, then eat about 2,000 calories a day and walk off another 300–400. That gets you close to 2 lbs a week without hurting your milk supply.</p>
+  </div>
+  <div class="pc">
+    <h3>How it works</h3>
+    <div class="steps3">
+      <div><b class="n">1</b><span><b>Test week.</b> Eat the way you're trying to eat, and log everything, even the 2am cookies. Weigh in on day 1 and day 8. No judging this week; it's data.</span></div>
+      <div><b class="n">2</b><span><b>Your real number.</b> The app compares what you ate with what the scale did and sets the target that gets you toward 2 lbs a week, never below 1,800 while you're nursing.</span></div>
+      <div><b class="n">3</b><span><b>Every week after.</b> Log as you go, walk toward 10,000 steps, weigh once a week. Check your weekly average; one heavy night doesn't ruin a week.</span></div>
+    </div>
+  </div>
+  <div class="pc pace">
+    <h3>Your pace, honestly</h3>
+    <p>While you're part-time nursing, food alone should take off about 1–1.5 lbs a week. The walking is what pushes it toward 2. Once you wean, 2 lbs a week is reasonable from food alone. The first 2–4 weeks usually drop faster from water.</p>
+    <div><span>1.5 lbs a week</span><i style="width:100%"></i></div>
+    <div><span>2 lbs a week</span><i style="width:75%"></i></div>
+    <p class="small">Bars show time to lose 70 lbs: about 47 weeks at 1.5, about 35 weeks at 2. Mixing both, plan on roughly 9–11 months.</p>
+  </div>
+  <div class="pc">
+    <h3>Protein: 110 g a day</h3>
+    <p>Keeps you full and protects muscle. Eggs, cheese, milk, meat, tuna, protein shakes.</p>
+    <h3 style="margin-top:12px">Your target drops as you lose</h3>
+    <p>About 75 calories less for every 10 lbs, and about 300 less when you stop nursing. The app suggests it.</p>
+  </div>
+  <div class="pc">
+    <h3>Your night-feed bank: 300 calories</h3>
+    <p>This is set aside every day, so night snacking is planned, not a failure. Fill a box before bed and eat from the box, not the pantry. Drink water first; nursing thirst feels like hunger.</p>
+    <ul>
+      <li>String cheese, about 80</li>
+      <li>2 hard-boiled eggs, bought peeled, about 140</li>
+      <li>Nuts with chocolate chips, ¼ cup, about 200</li>
+      <li>Beef stick, about 100</li>
+      <li>Glass of milk, about 120; chocolate milk, about 190</li>
+      <li>One wrapped cookie, about 120, as your planned treat</li>
+    </ul>
+  </div>
+  <div class="pc">
+    <h3>Easy swaps</h3>
+    <p><b>Breakfast:</b> keep eggs on Ezekiel with cream cheese (about 350). Cut coffee sugar by half a teaspoon a week.</p>
+    <p><b>School lunch:</b> eat what's served, plus a protein from your bag: a light tuna pouch (2–3 a week), a cheese stick or 2 eggs. Salad first when it's there.</p>
+    <p><b>Dinner:</b> when the kids have chicken, have a burger, meatballs, or ground beef in their pasta sauce instead of mac and cheese. Add a steam-bag veggie and keep the carb to one fist.</p>
+    <p><b>Pastries:</b> ration, don't ban. Buy single-serve packs and log the one you choose.</p>
+  </div>
+  <div class="pc split">
+    <div><h3>Veggies to buy</h3><ul><li>Green beans, carrots, peas</li><li>Zucchini, squash, peppers</li><li>Cucumbers, tomatoes, onions</li><li>Lettuce, mushrooms</li></ul></div>
+    <div><h3>Skip while nursing</h3><ul><li>Broccoli, cauliflower</li><li>Cabbage, kale, Brussels sprouts</li></ul></div>
+  </div>
+  <div class="pc">
+    <h3>Counting steps</h3>
+    <p>A wrist tracker counts the steps your phone misses while you chase kids. Type its daily number here at night. No tracker yet? Use the +10 min workout and +30 min walk buttons.</p>
+  </div>
+  <div class="pc">
+    <h3>Before you start</h3>
+    <p>Mention this plan to your OB or a lactation consultant, especially since you take several medicines. If your supply drops, you feel faint, or your mood shifts, eat more and check in with them.</p>
+    <p class="small">General guidance, not medical advice.</p>
+  </div>
   </details>
 </section>
 
@@ -272,11 +357,13 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
   <h3>Ask Claude</h3>
   <textarea class="in" id="aiIn" style="min-height:70px" placeholder="A 400-calorie dinner with beef"></textarea>
   <div class="quick" id="aiQuick" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"></div>
-  <div class="row"><a class="btn" id="aiGo" href="https://claude.ai/new" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ask Claude</a><span class="small" id="aiState"></span></div>
+  <div class="row"><a class="chipbtn cl" id="aiGo" href="https://claude.ai/new" target="_blank" rel="noopener">Ask Claude</a><span class="small" id="aiState"></span></div>
   <p id="aiOut" style="white-space:pre-wrap;margin:12px 0 0" hidden></p>
 </div><div id="ideaList"></div></section>
 <style>
 .plan h2{font-size:24px;margin:0 0 8px}
+.plan .pc{border-top:1px solid var(--line);padding:14px 0}
+.plan .pc:first-of-type{border-top:0}
 .plan h3{font-size:18px;margin:0 0 6px}
 .plan ul{padding-left:20px;margin:6px 0}
 .plan li{margin:4px 0}
@@ -288,69 +375,11 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 .pace div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;margin-top:6px}
 .pace i{display:block;height:14px;border-radius:99px;background:var(--berry)}
 </style>
-<section class="view plan" id="v-plan">
-  <div class="card">
-    <h2>The plan in one line</h2>
-    <p>Test one honest week, then eat about 2,000 calories a day and walk off another 300–400. That gets you close to 2 lbs a week without hurting your milk supply.</p>
-  </div>
-  <div class="card">
-    <h3>How it works</h3>
-    <div class="steps3">
-      <div><b class="n">1</b><span><b>Test week.</b> Eat the way you're trying to eat, and log everything, even the 2am cookies. Weigh in on day 1 and day 8. No judging this week; it's data.</span></div>
-      <div><b class="n">2</b><span><b>Your real number.</b> The app compares what you ate with what the scale did and sets the target that gets you toward 2 lbs a week, never below 1,800 while you're nursing.</span></div>
-      <div><b class="n">3</b><span><b>Every week after.</b> Log as you go, walk toward 10,000 steps, weigh once a week. Check your weekly average; one heavy night doesn't ruin a week.</span></div>
-    </div>
-  </div>
-  <div class="card pace">
-    <h3>Your pace, honestly</h3>
-    <p>While you're part-time nursing, food alone should take off about 1–1.5 lbs a week. The walking is what pushes it toward 2. Once you wean, 2 lbs a week is reasonable from food alone. The first 2–4 weeks usually drop faster from water.</p>
-    <div><span>1.5 lbs a week</span><i style="width:100%"></i></div>
-    <div><span>2 lbs a week</span><i style="width:75%"></i></div>
-    <p class="small">Bars show time to lose 70 lbs: about 47 weeks at 1.5, about 35 weeks at 2. Mixing both, plan on roughly 9–11 months.</p>
-  </div>
-  <div class="card">
-    <h3>Protein: 110 g a day</h3>
-    <p>Keeps you full and protects muscle. Eggs, cheese, milk, meat, tuna, protein shakes.</p>
-    <h3 style="margin-top:12px">Your target drops as you lose</h3>
-    <p>About 75 calories less for every 10 lbs, and about 300 less when you stop nursing. The app suggests it.</p>
-  </div>
-  <div class="card">
-    <h3>Your night-feed bank: 300 calories</h3>
-    <p>This is set aside every day, so night snacking is planned, not a failure. Fill a box before bed and eat from the box, not the pantry. Drink water first; nursing thirst feels like hunger.</p>
-    <ul>
-      <li>String cheese, about 80</li>
-      <li>2 hard-boiled eggs, bought peeled, about 140</li>
-      <li>Nuts with chocolate chips, ¼ cup, about 200</li>
-      <li>Beef stick, about 100</li>
-      <li>Glass of milk, about 120; chocolate milk, about 190</li>
-      <li>One wrapped cookie, about 120, as your planned treat</li>
-    </ul>
-  </div>
-  <div class="card">
-    <h3>Easy swaps</h3>
-    <p><b>Breakfast:</b> keep eggs on Ezekiel with cream cheese (about 350). Cut coffee sugar by half a teaspoon a week.</p>
-    <p><b>School lunch:</b> eat what's served, plus a protein from your bag: a light tuna pouch (2–3 a week), a cheese stick or 2 eggs. Salad first when it's there.</p>
-    <p><b>Dinner:</b> when the kids have chicken, have a burger, meatballs, or ground beef in their pasta sauce instead of mac and cheese. Add a steam-bag veggie and keep the carb to one fist.</p>
-    <p><b>Pastries:</b> ration, don't ban. Buy single-serve packs and log the one you choose.</p>
-  </div>
-  <div class="card split">
-    <div><h3>Veggies to buy</h3><ul><li>Green beans, carrots, peas</li><li>Zucchini, squash, peppers</li><li>Cucumbers, tomatoes, spinach</li><li>Lettuce, mushrooms</li></ul></div>
-    <div><h3>Skip while nursing</h3><ul><li>Broccoli, cauliflower</li><li>Cabbage, kale, Brussels sprouts</li><li>Chickpeas, including hummus</li></ul></div>
-  </div>
-  <div class="card">
-    <h3>Counting steps</h3>
-    <p>A wrist tracker counts the steps your phone misses while you chase kids. Type its daily number here at night. No tracker yet? Use the +10 min workout and +30 min walk buttons.</p>
-  </div>
-  <div class="card">
-    <h3>Before you start</h3>
-    <p>Mention this plan to your OB or a lactation consultant, especially since you take several medicines. If your supply drops, you feel faint, or your mood shifts, eat more and check in with them.</p>
-    <p class="small">General guidance, not medical advice.</p>
-  </div>
-</section>
+
 </main>
 
 <style>
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
 nav button{background:none;border:0;min-height:62px;font-family:var(--fd);font-weight:600;font-size:15px;color:var(--mute);border-top:4px solid transparent}
 nav button.on{color:var(--ink);border-top-color:var(--berry)}
 </style>
@@ -358,7 +387,6 @@ nav button.on{color:var(--ink);border-top-color:var(--berry)}
   <button class="on" data-v="today">Today</button>
   <button data-v="progress">Progress</button>
   <button data-v="ideas">Ideas</button>
-  <button data-v="plan">Plan</button>
 </nav>
 
 <style>
@@ -372,7 +400,7 @@ nav button.on{color:var(--ink);border-top-color:var(--berry)}
   <div class="row"><h2 class="sp" style="font-size:20px">How many calories?</h2><button class="ico" id="qcX" aria-label="Close">✕</button></div>
   <input class="in" style="margin-top:10px" id="qcIn" enterkeyhint="search" placeholder="A food" aria-label="Food to check" autocomplete="off">
   <div class="sug" id="qcRes"></div>
-  <div class="row" style="margin-top:12px"><a class="btn" id="qcAsk" href="https://claude.ai/new" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Ask Claude</a><button class="btn ghost" id="qcCopy" type="button">Copy question</button><span class="small" id="qcNote"></span></div>
+  <div class="row" style="margin-top:12px"><a class="chipbtn cl" id="qcAsk" href="https://claude.ai/new" target="_blank" rel="noopener">Ask Claude</a><button class="linkbtn" id="qcCopy" type="button">Copy</button><span class="small" id="qcNote"></span></div>
 </div></div>
 
 <style>
@@ -388,7 +416,7 @@ nav button.on{color:var(--ink);border-top-color:var(--berry)}
 <div id="ed" hidden role="dialog" aria-labelledby="edT"><div class="wrap">
   <div class="row"><h2 class="sp" id="edT" style="font-size:20px">Edit</h2><button class="ico" id="edX" aria-label="Close">✕</button></div>
   <div id="edF"></div>
-  <div class="row" style="margin-top:14px"><button class="btn" id="edSave">Save</button><button class="btn ghost" id="edDel">Delete</button><span class="small" id="edNote"></span></div>
+  <div class="row" style="margin-top:14px"><button class="chipbtn pri" id="edSave">Save</button><button class="linkbtn" id="edDel">Delete</button><span class="small" id="edNote"></span></div>
 </div></div>
 <script>
 {
@@ -402,7 +430,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString();
 const FAVS=[
- {n:'Eggs on Ezekiel + cream cheese',c:350,p:20},{n:'Coffee, milk + sugar',c:60,p:2},{n:'Cereal + milk',c:260,p:10},
+ {n:'Quinoa patty',c:100,p:4},{n:'Eggs on Ezekiel + cream cheese',c:350,p:20},{n:'Coffee, milk + sugar',c:60,p:2},{n:'Cereal + milk',c:260,p:10},
  {n:'2 slices Ezekiel',c:160,p:10},{n:'String cheese',c:80,p:7},{n:'2 hard-boiled eggs',c:140,p:12},
  {n:'Nuts + choc chips, ¼ cup',c:200,p:5},{n:'Glass of milk',c:120,p:8},{n:'Chocolate milk',c:190,p:8},
  {n:'Beef stick',c:100,p:6},{n:'Light tuna pouch',c:80,p:17},{n:'Cookie',c:120,p:1}
@@ -437,13 +465,25 @@ const FOODS=[
 ['Cookie, small (1)',70,1],['Cookie, large bakery (1)',220,3],['Chocolate chip cookies (3 small)',210,2],['Rugelach (1)',110,2],['Babka (1 slice)',300,5],
 ['Danish / pastry (1)',350,5],['Croissant (1)',270,5],['Muffin, bakery (1)',420,6],['Donut, glazed (1)',260,3],['Cake, slice',350,4],
 ['Brownie (1 square)',230,3],['Ice cream (½ cup)',140,2],['Ice cream (1 cup)',280,5],['Chocolate bar, regular',230,3],['Dark chocolate (2 squares)',110,2],
-['Pudding cup',110,2],['Rice Krispie treat',90,1],['Candy, handful',150,0],['Hamantaschen (1)',150,2],['Mandelbread (2 pieces)',140,2],
+['Pudding cup',110,2],['Quinoa patty (1)',100,4],['Quinoa patties (2)',200,8],['Tuna on a bagel with pickles',450,28],['Tuna on a bagel thin with pickles',290,23],['Bagel thin',110,5],['Low-carb wrap',80,6],['Wrap with cream cheese + 2 eggs',510,22],['Hummus (4 tbsp) + crackers + cucumber',320,7],['Quinoa + roasted veggies (bowl)',420,11],['Pickles',5,0],['Roasted zucchini (1 cup)',80,2],['Egg muffin cup (1)',95,7],['Protein smoothie',280,30],['Rice Krispie treat',90,1],['Candy, handful',150,0],['Hamantaschen (1)',150,2],['Mandelbread (2 pieces)',140,2],
 ];
 const DEF_REW=['New leggings or a top','Pedicure or massage','Something nice for hair or skin','Jeans one size down','A night out','A new outfit','A shopping day for a whole new wardrobe'];
-const DEF=()=>({name:'Mushky',start:220,goal:150,startDate:today,testStart:today,target:2000,targetW:null,weanSug:false,protein:110,nightBank:300,nursing:true,stepGoal:10000,rewards:DEF_REW.slice(),favs:FAVS.slice()});
+const DEF=()=>({name:'Mushky',start:220,goal:150,startDate:today,testStart:today,target:2000,targetW:null,weanSug:false,protein:110,nightBank:300,waterGoal:8,nursing:true,stepGoal:10000,rewards:DEF_REW.slice(),favs:FAVS.slice()});
 
-let S={settings:DEF(),days:{},weights:{}},favEdit=false;
-try{const l=JSON.parse(localStorage.getItem('seventy')||'null');if(l&&l.settings){S=l;S.settings=Object.assign(DEF(),l.settings,{testStart:l.settings.testStart||l.settings.startDate||today})}}catch(e){}
+let S={settings:DEF(),days:{},weights:{},meas:{}},favEdit=false;
+try{const l=JSON.parse(localStorage.getItem('seventy')||'null');if(l&&l.settings){if(!l.settings.testStart&&l.settings.startDate)l.settings.testStart=l.settings.startDate;S=norm(l)}}catch(e){}
+function norm(o){o=o&&typeof o==='object'?o:{};const s=Object.assign(DEF(),o.settings&&typeof o.settings==='object'?o.settings:{});
+  if(!Array.isArray(s.favs))s.favs=FAVS.slice();s.favs=s.favs.filter(f=>f&&typeof f==='object').map(f=>({n:String(f.n||'Food').slice(0,80),c:Math.max(0,Math.round(+f.c||0)),...(+f.p>=0&&f.p!==null&&f.p!==''?{p:Math.round(+f.p)}:{})}));
+  if(!Array.isArray(s.rewards)||!s.rewards.length)s.rewards=DEF_REW.slice();s.rewards=s.rewards.map(String);
+  for(const k of ['target','protein','nightBank','waterGoal','stepGoal','goal','start'])if(!isFinite(+s[k])||+s[k]<0)s[k]=DEF()[k];else s[k]=+s[k];
+  s.target=Math.max(s.nursing?1800:1500,s.target)||2000;s.waterGoal=Math.max(1,s.waterGoal);s.stepGoal=Math.max(1,s.stepGoal);s.protein=Math.max(1,s.protein);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s.testStart||''))s.testStart=today;
+  const ok=k=>/^\d{4}-\d{2}-\d{2}$/.test(k);
+  const days={};for(const[k,v]of Object.entries(o.days&&typeof o.days==='object'?o.days:{})){if(!ok(k)||!v||typeof v!=='object')continue;
+    days[k]={...v,foods:(Array.isArray(v.foods)?v.foods:[]).filter(f=>f&&typeof f==='object').map(f=>({...f,n:String(f.n??'Food').slice(0,80),c:Math.max(0,Math.round(+f.c||0)),tm:/^\d{2}:\d{2}$/.test(f.tm||'')?f.tm:'12:00'})),steps:Math.max(0,Math.round(+v.steps||0)),water:Math.max(0,Math.round(+v.water||0))}}
+  const weights={};for(const[k,v]of Object.entries(o.weights&&typeof o.weights==='object'?o.weights:{}))if(ok(k)&&+v>=50&&+v<=700)weights[k]=+v;
+  const meas={};for(const[k,v]of Object.entries(o.meas&&typeof o.meas==='object'?o.meas:{}))if(ok(k)&&v&&typeof v==='object')meas[k]={...(+v.waist>0?{waist:+v.waist}:{}),...(+v.hips>0?{hips:+v.hips}:{})};
+  return{settings:s,days,weights,meas}}
 const local=()=>{try{localStorage.setItem('seventy',JSON.stringify(S))}catch(e){}};
 function save(){local()}
 const day=k=>{const d=S.days[k]||(S.days[k]={});d.foods=d.foods||[];d.steps=d.steps||0;return d};
@@ -484,7 +524,7 @@ function renderToday(){
   const td=testDay();
   $('testBox').style.display=inTest()?'block':'none';
   const needW=!wlist().some(x=>Math.abs((parse(x.d)-parse(st.testStart))/864e5)<=1)&&td<=2;
-  $('testBox').innerHTML=`<b>Test week, day ${td} of 7</b>Log everything. No judging.${needW?'<br><button class="btn" style="margin-top:10px" data-go="progress">Add your starting weight</button>':''}`;
+  $('testBox').innerHTML=`<b>Test week, day ${td} of 7</b>Log everything. No judging.${needW?'<br><button class="chipbtn pri" style="margin-top:10px" data-go="progress">Add your starting weight</button>':''}`;
   $('left').textContent=fmt(Math.abs(l));$('leftLbl').textContent=l>=0?'left':'over';
   $('ringArc').setAttribute('stroke-dasharray',Math.min(100,e/st.target*100)+' 100');
   $('ringArc').setAttribute('stroke',l>=0?'var(--berry)':'var(--mauve)');$('ringArc').style.opacity=e>0?1:0;
@@ -493,7 +533,7 @@ function renderToday(){
   $('night').textContent=fmt(ne)+' / '+fmt(st.nightBank);$('night').style.color=ne>st.nightBank?'var(--mauve)':'';
   const pr=protIn(today);$('tbProt').textContent=fmt(pr)+' / '+fmt(st.protein)+' g protein';$('prot').textContent=fmt(pr)+' / '+fmt(st.protein)+' g';$('prot').style.color=pr>=st.protein?'var(--ok,#2f7d4f)':'';
   const ts=tgtSuggest(),tb=$('tgtBox');tb.hidden=!ts;
-  if(ts)tb.innerHTML=`<b>New target: ${fmt(ts.nt)}</b>${esc(ts.why)}<div class="row" style="margin-top:10px"><button class="btn" id="tgtYes">Use ${fmt(ts.nt)}</button><button class="btn ghost" id="tgtNo">Not now</button></div>`;
+  if(ts)tb.innerHTML=`<b>New target: ${fmt(ts.nt)}</b>${esc(ts.why)}<div class="row" style="margin-top:10px"><button class="chipbtn pri" id="tgtYes">Use ${fmt(ts.nt)}</button><button class="linkbtn" id="tgtNo" style="color:inherit">Not now</button></div>`;
   $('stepsTxt').textContent=fmt(d.steps);
   const w=[],h=new Date().getHours();
   if(!inTest()&&d.foods.length&&(h>=19||h<4)&&e<1300&&st.nursing)w.push("You're running low today. While nursing, aim for at least 1,800, so have a real snack.");
@@ -502,6 +542,7 @@ function renderToday(){
   $('entries').innerHTML=d.foods.length?d.foods.map((f,i)=>[f,i]).sort((a,b)=>sk(a[0].tm)-sk(b[0].tm)).map(([f,i])=>`<div class="item"><span class="nm"><button class="nmb" data-edf="${i}">${esc(f.n)}</button><small><select class="wsel" data-wi="${i}" aria-label="When">${f.when?'':`<option value="">${esc(t12(f.tm))}</option>`}${Object.keys(WHEN).map(k=>`<option${f.when===k?' selected':''}>${k}</option>`).join('')}</select>${f.p?' · '+esc(f.p)+' g protein':''}</small></span><input type="number" inputmode="numeric" value="${esc(f.c)}" data-ec="${i}" aria-label="Calories for ${esc(f.n)}"><span class="row" style="gap:0"><button class="ico" data-del="${i}" aria-label="Remove">✕</button></span></div>`).join(''):'<p class="small">Nothing yet.</p>';
   $('favs').innerHTML=(favEdit?'<button data-edv="-1">+ New</button>':'')+st.favs.map((f,i)=>favEdit?`<button data-edv="${i}">${esc(f.n)}<small>Edit</small></button>`:`<button data-fav="${i}">${esc(f.n)}<small>${esc(f.c)}</small></button>`).join('')||'<span class="small">None yet.</span>';
   $('favEdit').textContent=favEdit?'Done':'Edit';
+  if(typeof renderExtras==='function'&&S.meas)queueMicrotask(()=>renderExtras());
   $('whenPick').innerHTML=['Now',...Object.keys(WHEN)].map(k=>`<button type="button" data-whenp="${k}" class="${k===whenSel?'on':''}" aria-pressed="${k===whenSel}">${k}</button>`).join('');
   const dk=Object.keys(S.days).filter(k=>S.days[k].foods&&S.days[k].foods.length).sort(),hasData=dk.length>0,lb=st.lastBackup||(hasData?parse(dk[0]).getTime():Date.now()),ago=Math.floor((Date.now()-lb)/864e5);
   $('saveNote').innerHTML=hasData&&ago>=14?(st.lastBackup?'Last backup '+ago+' days ago · ':'No backup yet · ')+'<button class="ico" style="min-width:0;color:var(--ink);font-size:13px;font-weight:600" data-gobk>Back up</button>':'';
@@ -513,7 +554,7 @@ function renderToday(){
 
 function addFood(n,c,p){
   const d=day(today),now=new Date(),pg=Math.round(+p);
-  d.foods.push({n:String(n).slice(0,80),c:Math.max(0,Math.round(+c||0)),...(pg>=0?{p:pg}:{}),...stamp()});
+  d.foods.push({n:String(n).slice(0,80),c:Math.min(10000,Math.max(0,Math.round(+c||0))),...(pg>=0?{p:Math.min(500,pg)}:{}),...stamp()});
   save('d-'+today,d);render();
 }
 
@@ -546,7 +587,7 @@ function renderProgress(){
   const st=S.settings,c=cur(),sw=startW(),lost=sw-c,total=Math.max(1,sw-st.goal);
   const T=testResult(),box=$('testRes');
   if(T.ready){
-    box.innerHTML=`<h3 style="font-size:18px">Your test week results</h3><div class="row" style="margin:8px 0"><div class="sp"><b class="n">${fmt(T.avg)}</b><div class="small">avg calories eaten</div></div><div class="sp"><b class="n">${T.lossWk.toFixed(1)}</b><div class="small">lbs a week lost</div></div><div class="sp"><b class="n">${fmt(T.maint)}</b><div class="small">maintenance</div></div></div><p style="margin:6px 0">Suggested target: <b>${fmt(T.sug)}</b> a day.</p>${st.target===T.sug?'<p class="small">This is your target now.</p>':`<button class="btn" id="useSug">Use ${fmt(T.sug)} a day</button>`}`;
+    box.innerHTML=`<h3 style="font-size:18px">Your test week results</h3><div class="row" style="margin:8px 0"><div class="sp"><b class="n">${fmt(T.avg)}</b><div class="small">avg calories eaten</div></div><div class="sp"><b class="n">${T.lossWk.toFixed(1)}</b><div class="small">lbs a week lost</div></div><div class="sp"><b class="n">${fmt(T.maint)}</b><div class="small">maintenance</div></div></div><p style="margin:6px 0">Suggested target: <b>${fmt(T.sug)}</b> a day.</p>${st.target===T.sug?'<p class="small">This is your target now.</p>':`<button class="chipbtn pri" id="useSug">Use ${fmt(T.sug)} a day</button>`}`;
     const u=$('useSug');if(u)u.onclick=()=>{setTarget(T.sug);render()};
   }else box.innerHTML=`<h3 style="font-size:18px">Test week results</h3><p class="small">Days logged: ${T.logged} of 7 · Day-1 weigh-in: ${T.w0?'✓':'not yet'} · Day-8 weigh-in: ${T.w1?'✓':'not yet'}</p>`;
   $('pCur').textContent=c;$('pGoal').textContent=st.goal;
@@ -567,7 +608,7 @@ function renderProgress(){
   $('progWarn').textContent=pw.join(' ');
   $('wList').innerHTML=wlist().slice(-6).reverse().map(x=>`<li><button class="nmb sp" data-edw="${esc(x.d)}">${esc(parse(x.d).toLocaleDateString(undefined,{month:'short',day:'numeric'}))} · <b>${esc(x.w)} lbs</b></button><button class="ico" data-wdel="${esc(x.d)}" aria-label="Delete">✕</button></li>`).join('')||'<li class="small" style="padding:8px 0">No weigh-ins yet. Your first one sets the starting line.</li>';
   $('miles').innerHTML=st.rewards.map((t,i)=>{const m=(i+1)*10,got=lost>=m;return`<li class="${got?'got':''}"><span class="dot">${m}</span><span class="sp">${esc(t)}</span><span class="small">${got?'Earned!':(m-Math.max(0,lost)).toFixed(1)+' to go'}</span></li>`}).join('');
-  $('sName').value=st.name||'';$('sTgt').value=st.target;$('sProt').value=st.protein;$('sNight').value=st.nightBank;$('sNurse').checked=st.nursing;$('sStepG').value=st.stepGoal;$('sGoalIn').value=st.goal;$('sRew').value=st.rewards.join('\n');
+  $('sName').value=st.name||'';$('sTgt').value=st.target;$('sProt').value=st.protein;$('sNight').value=st.nightBank;$('sWater').value=st.waterGoal;$('sNurse').checked=st.nursing;$('sStepG').value=st.stepGoal;$('sGoalIn').value=st.goal;$('sRew').value=st.rewards.join('\n');
   draw();
 }
 
@@ -594,16 +635,17 @@ function applyLook(){const r=document.documentElement,hr=new Date().getHours();r
 setInterval(()=>{if(!syncDay()){applyLook();renderHeader()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(whenSel!=='Now'){whenSel='Now';renderToday()}syncDay()}});
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,syncDay,true));
-function render(){fillFavP();applyLook();renderHeader();renderToday();renderProgress()}
+function render(){for(const f of [fillFavP,applyLook,renderHeader,renderToday,renderProgress,renderExtras]){try{f()}catch(e){console.error(e)}}}
 
 const ME=()=>`About me: 32-year-old woman, 5'7", about ${cur()} lbs, goal ${S.settings.goal}. ${S.settings.nursing?"I'm part-time breastfeeding a baby born summer 2026, so don't push me below about 1,800 calories a day.":''} Daily target ${S.settings.target} calories; ${Math.max(0,left())} left today (${fmt(eaten(today))} eaten). Protein goal ${S.settings.protein} g; ${fmt(protIn(today))} g so far today.
 I keep kosher, so only suggest kosher foods, and don't comment on kosher rules.
-I don't eat chicken, salmon, most fish (tuna is fine), fruit, beans, cottage cheese or yogurt. ${S.settings.nursing?'While nursing I avoid chickpeas (hummus, falafel) and cruciferous vegetables (broccoli, cauliflower, cabbage, kale, Brussels sprouts).':''}
-I eat eggs, dairy, red meat, light tuna, non-cruciferous veg, Ezekiel bread, nuts with chocolate chips, and love breads and pastries.`;
+I don't eat chicken, salmon, most fish (tuna is fine), fruit, beans, cottage cheese or yogurt. ${S.settings.nursing?'While nursing I avoid cruciferous vegetables (broccoli, cauliflower, cabbage, kale, Brussels sprouts).':''}
+I don't like spinach (except in my quinoa-feta patties). I like zucchini, peppers, onions, mushrooms, cucumbers, green beans, hummus, quinoa, pickles, and cheesy Italian or Israeli flavors. I cook with the oven and need grab-and-go breakfasts. I eat eggs, dairy, red meat, light tuna, Ezekiel bread, nuts with chocolate chips, and love breads and pastries.`;
 
-const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g,' ');
-function search(q,n){q=norm(q).trim();if(q.length<2)return[];const w=q.split(/\s+/);const all=[...S.settings.favs.map(f=>[f.n,f.c,f.p]),...FOODS];const seen=new Set();return all.filter(([nm])=>{const t=norm(nm);if(seen.has(nm))return false;seen.add(nm);return w.every(x=>t.includes(x))}).slice(0,n||6)}
-const askLink=q=>'https://claude.ai/new?q='+encodeURIComponent(ME()+`\n\nQuestion: how many calories is "${q}", and how much of it fits my day? Answer briefly: the calories, a portion in simple household terms, and one tip.`);
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return copyText(t)}catch(e){}return Promise.reject()}
+const normS=s=>String(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ');
+function search(q,n){q=normS(q).trim();if(q.length<2)return[];const w=q.split(/\s+/);const all=[...S.settings.favs.map(f=>[f.n,f.c,f.p]),...FOODS];const seen=new Set();return all.filter(([nm])=>{const t=normS(nm);if(seen.has(nm))return false;seen.add(nm);return w.every(x=>t.includes(x))}).slice(0,n||6)}
+const askLink=q=>'https://claude.ai/new?q='+safeQ(ME()+`\n\nQuestion: how many calories is "${q}", and how much of it fits my day? Answer briefly: the calories, a portion in simple household terms, and one tip.`);
 function renderSug(){
   const q=$('logIn').value.trim(),el=$('sug');
   if(!q||/\s\d{2,4}\s*(cal|calories|kcal)?$/i.test(q)){el.innerHTML='';return}
@@ -636,14 +678,15 @@ document.addEventListener('click',e=>{
   const go=t.closest('[data-go]');if(go){document.querySelector(`nav [data-v="${go.dataset.go}"]`).click();setTimeout(()=>$('wVal').focus(),50);return}
   const v=t.closest('nav [data-v]');if(v){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v.dataset.v));window.scrollTo(0,0);draw();return}
 });
-$('entries').addEventListener('change',e=>{const w=e.target.dataset.wi;if(w!==undefined){const d=day(today),f=d.foods[+w],v=e.target.value;if(v){f.when=v;f.tm=WHEN[v]}save('d-'+today,d);render();return}const i=e.target.dataset.ec;if(i===undefined)return;const d=day(today);d.foods[+i].c=Math.max(0,Math.round(+e.target.value||0));save('d-'+today,d);render()});
-$('stepsIn').addEventListener('change',e=>{const d=day(today);d.steps=Math.max(0,Math.round(+e.target.value||0));save('d-'+today,d);render()});
+$('entries').addEventListener('change',e=>{const w=e.target.dataset.wi;if(w!==undefined){const d=day(today),f=d.foods[+w],v=e.target.value;if(v){f.when=v;f.tm=WHEN[v]}save('d-'+today,d);render();return}const i=e.target.dataset.ec;if(i===undefined)return;const d=day(today);d.foods[+i].c=Math.min(10000,Math.max(0,Math.round(+e.target.value||0)));save('d-'+today,d);render()});
+$('stepsIn').addEventListener('change',e=>{const d=day(today);d.steps=Math.min(100000,Math.max(0,Math.round(+e.target.value||0)));save('d-'+today,d);render()});
 $('wDate').value=key(new Date());
 $('wForm').onsubmit=e=>{e.preventDefault();const v=parseFloat($('wVal').value),d=$('wDate').value;if(!d||!(v>=80&&v<=500)){$('wVal').focus();return}S.weights[d]=v;save('w-'+d,{w:v});$('wVal').value='';render()};
-$('sSave').onclick=()=>{const st=S.settings,wasN=st.nursing,oldT=st.target,typedT=+$('sTgt').value;st.name=$('sName').value.trim();st.nursing=$('sNurse').checked;if(wasN&&!st.nursing)st.weanSug=true;if(!wasN&&st.nursing)st.weanSug=false;st.target=Math.max(floor(),+$('sTgt').value||st.target);if(st.target!==oldT)st.targetW=cur();st.protein=Math.max(40,+$('sProt').value||st.protein);st.nightBank=Math.max(0,+$('sNight').value||0);st.stepGoal=+$('sStepG').value||st.stepGoal;st.goal=+$('sGoalIn').value||st.goal;const r=$('sRew').value.split('\n').map(x=>x.trim()).filter(Boolean);if(r.length)st.rewards=r;save('settings',st);render();$('setNote').textContent=(typedT&&typedT<floor()?'Target kept at '+fmt(floor())+', your safe minimum. ':'')+'Saved.'};
-$('bkCopy').onclick=()=>{S.settings.lastBackup=Date.now();save();renderToday();navigator.clipboard.writeText(JSON.stringify(S)).then(()=>{$('bkNote').textContent='Copied.'},()=>{$('bkIn').value=JSON.stringify(S);$('bkNote').textContent='Copy the text in the box below.'})};
-let bkArm=false;$('bkIn').addEventListener('input',()=>{bkArm=false;$('bkGo').textContent='Restore'});$('bkGo').onclick=()=>{let d;try{d=JSON.parse($('bkIn').value.trim())}catch(e){$('bkNote').textContent='That backup text is not complete.';return}if(!d||!d.settings||!d.days){$('bkNote').textContent='That does not look like a Seventy backup.';return}if(!bkArm){bkArm=true;$('bkGo').textContent='Tap again to replace everything';return}bkArm=false;$('bkGo').textContent='Restore';d.settings=Object.assign(DEF(),d.settings);d.weights=d.weights||{};S=d;local();$('bkIn').value='';$('bkNote').textContent='Restored.';render()};
-$('rcIn').addEventListener('input',()=>{const t=$('rcIn').value.trim();$('rcGo').href='https://claude.ai/new?q='+encodeURIComponent('Please update my Seventy weight-loss app, the standalone version I host on GitHub Pages (send me the updated files to upload). My full requirements are in my doc Seventy app blueprint: https://claude.ai/artifact/NEmgZkH3fcga7an5S7L2e3 . Keep everything else the same and update the blueprint too.\n\nThe change I want: '+t)});
+$('sSave').onclick=()=>{const st=S.settings,wasN=st.nursing,oldT=st.target,typedT=+$('sTgt').value;st.name=$('sName').value.trim();st.nursing=$('sNurse').checked;if(wasN&&!st.nursing)st.weanSug=true;if(!wasN&&st.nursing)st.weanSug=false;st.target=Math.max(floor(),+$('sTgt').value||st.target);if(st.target!==oldT)st.targetW=cur();st.protein=Math.max(40,+$('sProt').value||st.protein);st.nightBank=Math.max(0,+$('sNight').value||0);st.waterGoal=Math.max(1,+$('sWater').value||st.waterGoal);st.stepGoal=+$('sStepG').value||st.stepGoal;st.goal=+$('sGoalIn').value||st.goal;const r=$('sRew').value.split('\n').map(x=>x.trim()).filter(Boolean);if(r.length)st.rewards=r;save('settings',st);render();$('setNote').textContent=(typedT&&typedT<floor()?'Target kept at '+fmt(floor())+', your safe minimum. ':'')+'Saved.'};
+$('bkCopy').onclick=()=>{S.settings.lastBackup=Date.now();save();renderToday();copyText(JSON.stringify(S)).then(()=>{$('bkNote').textContent='Copied.'},()=>{$('bkIn').value=JSON.stringify(S);$('bkNote').textContent='Copy the text in the box below.'})};
+$('bkOpen').onclick=()=>{const w=$('bkWrap');w.hidden=!w.hidden;if(!w.hidden)$('bkIn').focus()};
+let bkArm=false;$('bkIn').addEventListener('input',()=>{bkArm=false;$('bkGo').textContent='Restore'});$('bkGo').onclick=()=>{let d;try{d=JSON.parse($('bkIn').value.trim())}catch(e){$('bkNote').textContent='That backup text is not complete.';return}if(!d||!d.settings||!d.days){$('bkNote').textContent='That does not look like a Seventy backup.';return}if(!bkArm){bkArm=true;$('bkGo').textContent='Tap again to replace everything';return}bkArm=false;$('bkGo').textContent='Restore';S=norm(d);local();$('bkIn').value='';$('bkWrap').hidden=true;$('bkNote').textContent='Restored.';render()};
+$('rcIn').addEventListener('input',()=>{const t=$('rcIn').value.trim();$('rcGo').href='https://claude.ai/new?q='+safeQ('Please update my Seventy weight-loss app, the standalone version I host on GitHub Pages (send me the updated files to upload). My full requirements are in my doc Seventy app blueprint: https://claude.ai/artifact/NEmgZkH3fcga7an5S7L2e3 . Keep everything else the same and update the blueprint too.\n\nThe change I want: '+t)});
 $('reTest').onclick=()=>{S.settings.testStart=today;save('settings',S.settings);render();$('bkNote').textContent='';$('setNote').textContent='Test week starts today.'};
 
 
@@ -655,7 +698,7 @@ function qcUpd(){const q=$('qcIn').value.trim(),r=search(q,8);$('qcNote').textCo
 $('qcIn').addEventListener('input',qcUpd);
 $('fab').onclick=()=>openQC(true);$('qcX').onclick=()=>openQC(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('qc').hidden)openQC(false)});
-$('qcCopy').onclick=()=>{const q=$('qcIn').value.trim();if(!q){$('qcNote').textContent='Type a food first.';return}const u=decodeURIComponent($('qcAsk').href.split('?q=')[1]||'');navigator.clipboard.writeText(u).then(()=>{$('qcNote').textContent='Copied. Paste it into Claude.'},()=>{$('qcNote').textContent='Could not copy.'})};
+$('qcCopy').onclick=()=>{const q=$('qcIn').value.trim();if(!q){$('qcNote').textContent='Type a food first.';return}const u=decodeURIComponent($('qcAsk').href.split('?q=')[1]||'');copyText(u).then(()=>{$('qcNote').textContent='Copied. Paste it into Claude.'},()=>{$('qcNote').textContent='Could not copy.'})};
 
 let ED=null;
 const fld=(id,lab,type,val,extra='')=>`<label class="f" for="${id}">${lab}</label><input class="in" id="${id}" type="${type}" value="${esc(val==null?'':val)}" ${extra}>`;
@@ -688,19 +731,92 @@ document.addEventListener('click',e=>{const t=e.target;
   const a=t.closest('[data-edf]');if(a){openEd('food',+a.dataset.edf);return}
   const b=t.closest('[data-edv]');if(b){openEd('fav',+b.dataset.edv);return}
   const c=t.closest('[data-edw]');if(c){openEd('weight',c.dataset.edw);return}});
+
+const prevKey=()=>{const d=parse(today);d.setDate(d.getDate()-1);return key(d)};
+function renderYesterday(){const y=(S.days[prevKey()]||{}).foods||[],el=$('yList');
+  $('yBtn').hidden=!y.length;
+  if(el.hidden)return;
+  const it=y.map((f,i)=>[f,i]).sort((a,b)=>sk(a[0].tm)-sk(b[0].tm));
+  el.innerHTML=it.map(([f,i])=>`<button type="button" data-yi="${i}"><span>${esc(f.n)}<small style="display:block;color:var(--mute);font-size:13px">${esc(f.when||t12(f.tm))}</small></span><b>${fmt(f.c)}</b></button>`).join('')+'<button type="button" data-yall style="justify-content:center;font-weight:600">Add all</button>';}
+function addCopy(f){const d=day(today),s=stamp(),o={n:f.n,c:f.c,...(f.p>=0?{p:f.p}:{}),ts:s.ts};
+  if(whenSel!=='Now'){o.tm=s.tm;o.when=s.when}else if(f.when){o.when=f.when;o.tm=WHEN[f.when]}else o.tm=f.tm||s.tm;
+  d.foods.push(o)}
+$('yBtn').onclick=()=>{const el=$('yList');el.hidden=!el.hidden;$('yBtn').textContent=el.hidden?'Repeat from yesterday':'Hide yesterday';renderYesterday()};
+document.addEventListener('click',e=>{const t=e.target,y=(S.days[prevKey()]||{}).foods||[];
+  const a=t.closest('[data-yi]');if(a){addCopy(y[+a.dataset.yi]);save();render();a.querySelector('b').textContent='Added';return}
+  if(t.closest('[data-yall]')){y.forEach(addCopy);save();$('yList').hidden=true;$('yBtn').textContent='Repeat from yesterday';render();$('logState').textContent='Added '+y.length+' items.';return}
+  const w=t.closest('[data-water]');if(w){const d=day(today);d.water=Math.max(0,(d.water||0)+ +w.dataset.water);save();renderToday();const q=$('wQuick');q.classList.remove('pop');void q.offsetWidth;if(+w.dataset.water>0)q.classList.add('pop');return}
+  if(t.closest('#sunX')){S.settings.sunSeen=today;save();renderToday();return}});
+
+function weekPrompt(){const st=S.settings,lines=[];
+  for(let i=7;i>=1;i--){const d=parse(today);d.setDate(d.getDate()-i);const k=key(d),x=S.days[k]||{},f=(x.foods||[]).slice().sort((a,b)=>sk(a.tm)-sk(b.tm));
+    const lab=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+    lines.push(f.length?`${lab}: ${fmt(eaten(k))} cal, ${fmt(protIn(k))} g protein, ${x.water||0} glasses water, ${fmt(x.steps||0)} steps. Foods: `+f.map(y=>`${y.n} (${y.c}${y.when?', '+y.when.toLowerCase():', '+t12(y.tm)})`).join('; '):`${lab}: nothing logged`)}
+  const wl=wlist().slice(-3).map(x=>`${x.d}: ${x.w} lbs`).join(', ');
+  return ME()+`\n\nMy last 7 days (target ${st.target} cal, protein goal ${st.protein} g, water goal ${st.waterGoal} glasses, step goal ${st.stepGoal}, night bank ${st.nightBank} cal):\n`+lines.join('\n')+`\nRecent weigh-ins: ${wl||'none'}.\n\nPlease analyze my week like a supportive dietitian. Tell me: 1) what went well, 2) the 2 or 3 patterns that are holding me back (for example night eating, low protein, skipped meals, low water), 3) 3 specific, easy changes for next week using foods I eat, and 4) one simple goal to focus on. Keep it short and kind, plain text.`}
+const safeQ=t=>{try{return encodeURIComponent(t)}catch(e){return encodeURIComponent(String(t).replace(/[\uD800-\uDFFF]/g,''))}};
+const weekLink=()=>'https://claude.ai/new?q='+safeQ(weekPrompt());
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wkcopy]');if(!b)return;const n=b.parentElement.querySelector('[data-wknote]');copyText(weekPrompt()).then(()=>{n.textContent='Copied. Paste it into Claude.'},()=>{n.textContent='Could not copy.'})});
+function weekStats(){const ks=[];for(let i=1;i<=7;i++){const d=parse(today);d.setDate(d.getDate()-i);ks.push(key(d))}
+  const logged=ks.filter(k=>S.days[k]&&S.days[k].foods&&S.days[k].foods.length);
+  const avg=f=>logged.length?logged.reduce((a,k)=>a+f(k),0)/logged.length:null;
+  const wl=wlist(),lastW=wl.length?wl[wl.length-1]:null,cut=ks[6];
+  const before=wl.filter(x=>x.d<=cut).pop()||(wl.length>1?wl[0]:null);
+  const chg=lastW&&before&&lastW.d!==before.d?lastW.w-before.w:null;
+  const steps=ks.map(k=>(S.days[k]||{}).steps||0).filter(x=>x>0);
+  return{n:logged.length,cal:avg(eaten),prot:avg(protIn),steps:steps.length?steps.reduce((a,b)=>a+b,0)/steps.length:null,chg,water:avg(k=>(S.days[k]||{}).water||0)}}
+function weekHTML(w,title){const c=(v,u)=>v==null?'–':fmt(v)+(u||'');
+  return `<h3 style="font-size:18px">${title}</h3><div class="stats" style="margin:10px 0 0">
+  <div class="stat"><b>${c(w.cal)}</b><span>avg calories</span></div><div class="stat"><b>${c(w.prot,' g')}</b><span>avg protein</span></div>
+  <div class="stat"><b>${w.chg==null?'–':(w.chg>0?'+':'')+w.chg.toFixed(1)}</b><span>lbs this week</span></div><div class="stat"><b>${c(w.steps)}</b><span>avg steps</span></div>
+  <div class="stat"><b>${w.n} / 7</b><span>days logged</span></div><div class="stat"><b>${w.water==null?'–':w.water.toFixed(1)}</b><span>avg glasses of water</span></div></div>${w.n?`<div class="row" style="margin-top:12px"><a class="chipbtn cl" href="${esc(weekLink())}" target="_blank" rel="noopener">Ask Claude about my week</a><button class="linkbtn" type="button" data-wkcopy>Copy</button><span class="small" data-wknote></span></div>`:''}`}
+function mlist(){return Object.entries(S.meas||{}).map(([d,m])=>({d,...m})).sort((a,b)=>a.d<b.d?-1:1)}
+function renderExtras(){const st=S.settings,d=day(today);
+  $('waterTxt').textContent=(d.water||0)+' / '+st.waterGoal;const wn=d.water||0;$('wQuickN').textContent=wn>st.waterGoal?wn+' glasses':wn+'/'+st.waterGoal;$('wQuickN').style.color=wn>=st.waterGoal?'var(--ok,#2f7d4f)':'';$('waterTxt').style.color=(d.water||0)>=st.waterGoal?'var(--ok,#2f7d4f)':'';
+  renderYesterday();
+  const isSun=parse(today).getDay()===0,sb=$('sunBox'),w=weekStats();
+  sb.hidden=!(isSun&&st.sunSeen!==today&&w.n>0);
+  if(!sb.hidden)sb.innerHTML=`<div class="row"><span class="sp"></span><button class="ico" id="sunX" aria-label="Close" style="margin:-10px -10px 0 0">✕</button></div>`+weekHTML(w,'Your week');
+  $('weekCard').innerHTML=weekHTML(w,'Last 7 days');
+  const ml=mlist(),last=ml[ml.length-1],first=ml[0];
+  const due=!last||(Date.now()-parse(last.d).getTime())/864e5>=30;
+  $('mNote').textContent=(first&&last&&first.d!==last.d&&first.waist&&last.waist?`Waist ${(last.waist-first.waist>0?'+':'')+(last.waist-first.waist).toFixed(2).replace(/\.?0+$/,'')} in since ${parse(first.d).toLocaleDateString(undefined,{month:'short',day:'numeric'})}. `:'')+(due?'Measure once a month, same morning.':'');
+  $('mList').innerHTML=ml.slice(-4).reverse().map(m=>`<li><span class="sp">${esc(parse(m.d).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span><b>${m.waist?esc(m.waist)+'" waist':''}${m.waist&&m.hips?' · ':''}${m.hips?esc(m.hips)+'" hips':''}</b><button class="ico" data-mdel="${esc(m.d)}" aria-label="Delete">✕</button></li>`).join('');}
+$('mDate').value=key(new Date());
+$('mForm').onsubmit=e=>{e.preventDefault();const d=$('mDate').value,wa=parseFloat($('mWaist').value),hi=parseFloat($('mHips').value);
+  if(!d||!(wa>15&&wa<90)&&!(hi>15&&hi<90)){$('mWaist').focus();return}
+  S.meas=S.meas||{};S.meas[d]={...(wa>15&&wa<90?{waist:wa}:{}),...(hi>15&&hi<90?{hips:hi}:{})};save();$('mWaist').value='';$('mHips').value='';renderExtras()};
+document.addEventListener('click',e=>{const m=e.target.closest('[data-mdel]');if(m){delete S.meas[m.dataset.mdel];save();renderExtras()}});
 const AIQ=['More dinner ideas','An easy recipe','A sweet treat under 150','High-protein snacks','What can I make with eggs?'];
 $('aiQuick').innerHTML=AIQ.map(q=>`<button type="button" data-aiq="${esc(q)}">${esc(q)}</button>`).join('');
 const aiPrompt=q=>ME()+`\n\nRequest: ${q}\nGive 3 ideas or 1 recipe that fit all my food rules and are low in calories. For each: name, calories and protein per serving, and short steps (no more than 5). Keep it quick to make, no prep-heavy recipes. Plain text, no markdown symbols.`;
-const aiUpd=()=>{const q=$('aiIn').value.trim();$('aiGo').href=q?'https://claude.ai/new?q='+encodeURIComponent(aiPrompt(q)):'https://claude.ai/new'};
+const aiUpd=()=>{const q=$('aiIn').value.trim();$('aiGo').href=q?'https://claude.ai/new?q='+safeQ(aiPrompt(q)):'https://claude.ai/new'};
 $('aiIn').addEventListener('input',aiUpd);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-aiq]');if(b){$('aiIn').value=b.dataset.aiq;aiUpd();window.open($('aiGo').href,'_blank','noopener')}});
 const IDEAS=[
-['Breakfast',[['2 scrambled eggs + 1 slice Ezekiel',260,19],['Veggie omelet: 2 eggs, spinach, peppers, mushrooms',220,15],['Ezekiel toast, 1 tbsp cream cheese + hard-boiled egg',200,12],['Protein shake + coffee with milk',190,32],['Cheese omelet, 2 eggs + 1 slice cheese',300,20]]],
-['Lunch',[['Tuna pouch, 1 tbsp mayo, on Ezekiel + cucumber',260,24],['Big salad + 2 hard-boiled eggs + 1 tbsp dressing',260,14],['Vegetable soup + string cheese + 1 slice Ezekiel',250,15],['1 slice pizza + side salad, light dressing',360,14],['Tuna melt on 1 slice Ezekiel',300,24]]],
-['Dinner',[['Burger patty, no bun + green beans',330,22],['4 meatballs + zucchini + ½ cup pasta',460,24],['4 oz steak + carrots + small baked potato',520,37],['Shakshuka, 2 eggs + 1 slice Ezekiel',410,20],['Ground beef + peppers + ½ cup rice',450,27]]],
-['Snacks under 150',[['String cheese',80,7],['2 hard-boiled eggs',140,12],['Beef stick',100,6],['Cucumber + 2 tbsp baba ganoush',95,3],['100-calorie popcorn pack',100,3],['Glass of skim milk',85,8]]],
-['Sweet, under 150',[['2 squares dark chocolate',110,2],['Hot cocoa with skim milk',130,8],['Small cookie + ½ cup skim milk',115,5],['½ cup ice cream',140,2],['Chocolate pudding cup',110,2],['1 rugelach',110,2]]]];
-$('ideaList').innerHTML=IDEAS.map(([g,a])=>`<div class="card"><h3>${esc(g)}</h3>${a.map(([n,c,p])=>`<button class="idea" data-idea="${esc(n)}" data-cal="${c}" data-p="${p}"><span>${esc(n)}<small>${p} g protein</small></span><b>${c}</b></button>`).join('')}</div>`).join('');
+['Your favorites, lighter',[
+ ['Quinoa patties (2) + cucumbers','Your recipe makes 20, about 100 each',220,8],
+ ['Tuna on a bagel thin with pickles','A bagel thin instead of a bagel saves about 170',290,23],
+ ['Low-carb wrap, 1 tbsp cream cheese + 2 eggs','Instead of a big wrap and 2 tbsp',330,22],
+ ['Hummus (3 tbsp) + 5 crackers + cucumbers','Load up on cucumbers, go easy on crackers',230,6],
+ ['Quinoa (¾ cup) + roasted zucchini and peppers + 1 oz feta','Feta adds protein',400,14]]],
+['Breakfast to go',[
+ ['3 quinoa patties + string cheese','Grab from the fridge',380,19],
+ ['2 egg muffin cups','Bake Sunday: 8 eggs, peppers, onions, mushrooms, mozzarella in a muffin tin, 350°F for 20 min. Makes 8',190,14],
+ ['Protein smoothie','Milk, protein powder, cocoa, 1 tsp peanut butter, ice',280,30],
+ ['Bagel thin + cream cheese + 2 hard-boiled eggs','',290,17],
+ ['Ezekiel wrap with 2 eggs + 1 slice cheese','Make it the night before, warm 30 sec',360,24]]],
+['Oven dinners',[
+ ['Beef kofta + peppers and onions + techina drizzle','Ground beef, onion, parsley, cumin. Shape and roast with the veggies, 400°F for 20 min',460,30],
+ ['Zucchini pizza boats','Halve zucchini, add marinara and mozzarella, bake 400°F for 20 min',300,18],
+ ['Baked feta pasta with peppers and mushrooms','Bake feta, cherry tomatoes and veggies, stir into 1 cup pasta',470,19],
+ ['Stuffed peppers with ground beef and rice','Bake covered 375°F for 40 min',420,28],
+ ['Meatballs in marinara over roasted zucchini','Instead of a full plate of pasta',400,26],
+ ['Shakshuka with peppers and onions + 1 slice bread','',400,20]]],
+['Night feeds: warm',[['Hot cocoa with milk','',150,8],['Mug of vegetable soup','',100,3],['1 quinoa patty, warmed','',100,4]]],
+['Night feeds: salty and crunchy',[['Cucumbers + 2 tbsp hummus','',90,3],['100-calorie popcorn pack','',100,3],['Pickles + string cheese','',85,7]]],
+['Night feeds: bread and sweet',[['Ezekiel toast + 1 tbsp cream cheese','',130,6],['2 squares dark chocolate','',110,2],['Small cookie + ½ cup milk','',115,5],['1 rugelach','',110,2]]]];
+$('ideaList').innerHTML=IDEAS.map(([g,a])=>`<div class="card"><h3>${esc(g)}</h3>${a.map(([n,how,c,p])=>`<button class="idea" data-idea="${esc(n)}" data-cal="${c}" data-p="${p}"><span>${esc(n)}<small>${how?esc(how)+' · ':''}${p} g protein</small></span><b>${c}</b></button>`).join('')}</div>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(!b)return;addFood(b.dataset.idea,+b.dataset.cal,+b.dataset.p);b.classList.add('done');const x=b.querySelector('b');x.textContent='Added';setTimeout(()=>{x.textContent=b.dataset.cal;b.classList.remove('done')},1500)});
 render();
 
