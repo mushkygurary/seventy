@@ -188,6 +188,18 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .sug button{display:flex;justify-content:space-between;gap:10px;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:44px;font-size:15px}
 .sug button b{flex:none}
 .sug a{color:var(--ink);font-weight:700}
+.fg{border-top:1px solid var(--line)}.fg:first-child{border-top:0}
+.fg summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:700}
+.fg summary::-webkit-details-marker{display:none}
+.fg summary::before{content:'';width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s;margin:0 4px 0 2px}
+.fg[open] summary::before{transform:rotate(45deg)}
+.fg .fgn{flex:1}.fg .fgc{color:var(--mute);font-weight:400;font-size:13px}
+.fr{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:6px 2px 6px 22px;border:0;border-radius:10px;background:none;text-align:left;font-size:15px}
+.fr:active{background:var(--bg)}
+.fr .frn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .frn small{color:var(--mute);font-size:12px}
+.fr .frc{color:var(--mute);font-variant-numeric:tabular-nums}
+.fg[open]{padding-bottom:6px}
 .item{display:grid;grid-template-columns:minmax(0,1fr) 84px 44px;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
 .item .nm{font-weight:700}
 .item .nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
@@ -578,8 +590,8 @@ function renderToday(){
   const w=[],h=new Date().getHours();
   if(!inTest()&&d.foods.length&&(h>=19||h<4)&&e<1300&&st.nursing)w.push("You're running low today. While nursing, aim for at least 1,800, so have a real snack.");
   $('todayWarn').textContent=[...new Set(w)].join(' ');
-  $('cnt').textContent=d.foods.length?'Tap to edit':'';
-  $('entries').innerHTML=d.foods.length?d.foods.map((f,i)=>[f,i]).sort((a,b)=>sk(a[0].tm)-sk(b[0].tm)).map(([f,i])=>`<div class="item"><span class="nm"><button class="nmb" data-edf="${i}">${esc(f.n)}${f.q?'<span class="qtag">? calories</span>':''}</button><small><select class="wsel" data-wi="${i}" aria-label="When">${f.when?'':`<option value="">${esc(t12(f.tm))}</option>`}${Object.keys(WHEN).map(k=>`<option${f.when===k?' selected':''}>${k}</option>`).join('')}</select>${f.p?' · '+esc(f.p)+' g protein':''}</small></span><input type="number" inputmode="numeric" value="${f.q?'':esc(f.c)}" placeholder="?" data-ec="${i}" aria-label="Calories for ${esc(f.n)}"><span class="row" style="gap:0"><button class="ico" data-del="${i}" aria-label="Remove">✕</button></span></div>`).join(''):'<p class="small">Nothing yet.</p>';
+  $('cnt').textContent=d.foods.length?(d.foods.length===1?'1 food':d.foods.length+' foods')+' · tap to edit':'';
+  $('entries').innerHTML=foodListHTML(d);
   const miss=d.foods.map((f,i)=>[f,i]).filter(([f])=>f.q);$('missBox').hidden=!miss.length;
   if(miss.length)$('missBox').innerHTML=`<span class="sp">${miss.length===1?'1 food is':miss.length+' foods are'} missing calories.</span><button class="linkbtn" style="color:inherit;min-height:32px" data-edf="${miss[0][1]}">Fill in</button>`;
   $('meals').innerHTML=st.meals.length?st.meals.map((m,i)=>favEdit?`<button data-edm="${i}">${esc(m.n)}<small>Edit</small></button>`:`<button data-meal="${i}">${esc(m.n)}<small>${fmt(m.items.reduce((a,x)=>a+x.c,0))}</small></button>`).join(''):'<span class="small">Tap Add, then Save as meal.</span>';
@@ -831,6 +843,17 @@ document.addEventListener('click',e=>{const t=e.target;
   const b=t.closest('[data-edv]');if(b){openEd('fav',+b.dataset.edv);return}
   const c=t.closest('[data-edw]');if(c){openEd('weight',c.dataset.edw);return}});
 
+const mealOf=f=>{if(f.when&&WHEN[f.when])return f.when;const m=sk(f.tm);return m<660?'Breakfast':m<900?'Lunch':m<1020?'Snack':m<1260?'Dinner':'Night'};
+const flOpen={};let flDay='';
+function foodListHTML(d){if(!d.foods.length)return '<p class="small">Nothing yet.</p>';
+  if(flDay!==today){for(const k in flOpen)delete flOpen[k];flDay=today}
+  const it=d.foods.map((f,i)=>[f,i]).sort((a,b)=>sk(a[0].tm)-sk(b[0].tm)),g={};
+  it.forEach(([f,i])=>{const k=mealOf(f);(g[k]=g[k]||[]).push([f,i])});
+  const order=Object.keys(WHEN).filter(k=>g[k]),last=mealOf(it[it.length-1][0]);
+  return order.map(k=>{const rows=g[k],tot=rows.reduce((a,[f])=>a+(f.q?0:(+f.c||0)),0),open=k in flOpen?flOpen[k]:k===last;
+    return `<details class="fg" data-fg="${k}"${open?' open':''}><summary><span class="fgn">${k}</span><span class="fgc">${rows.length===1?'1 food':rows.length+' foods'}</span><b>${fmt(tot)}</b></summary>`+
+      rows.map(([f,i])=>`<button type="button" class="fr" data-edf="${i}"><span class="frn">${esc(f.n)}${f.p?`<small> · ${esc(f.p)} g protein</small>`:''}</span>${f.q?'<span class="qtag">? cal</span>':`<span class="frc">${fmt(f.c)}</span>`}</button>`).join('')+'</details>'}).join('')}
+document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('details.fg>summary');if(sm){const el=sm.parentNode;flOpen[el.dataset.fg]=!el.open}},true);
 const prevKey=()=>{const d=parse(today);d.setDate(d.getDate()-1);return key(d)};
 function renderYesterday(){const y=(S.days[prevKey()]||{}).foods||[],el=$('yList');
   $('yBtn').hidden=!y.length;
