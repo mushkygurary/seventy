@@ -399,7 +399,41 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
 .idea.done b{color:var(--berry)}
 #aiQuick button{border:1px solid var(--line);background:var(--peach);color:#2a1d1a;border-radius:999px;padding:8px 12px;min-height:44px;font-size:14px}
 </style>
-<section class="view ideas" id="v-ideas"><div class="card">
+<section class="view ideas" id="v-ideas">
+<div class="card" id="mkCard">
+  <h3>What can I make?</h3>
+  <label class="f" for="pIn">What do you have?</label>
+  <textarea class="in" id="pIn" style="min-height:64px" placeholder="eggs, peppers, mozzarella, quinoa, cucumbers, tuna"></textarea>
+  <div class="f" style="margin-top:10px">I'm looking for</div>
+  <div class="pick" id="mkType"><button type="button" data-mk="snack" class="on">Snack</button><button type="button" data-mk="breakfast">Breakfast</button><button type="button" data-mk="lunch">Lunch</button><button type="button" data-mk="dinner">Dinner</button><button type="button" data-mk="sweet treat">Sweet treat</button></div>
+  <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><a class="chipbtn cl" id="mkGo" href="https://claude.ai/new" target="_blank" rel="noopener">Get ideas</a><a class="chipbtn" id="mkPhoto" href="https://claude.ai/new" target="_blank" rel="noopener">Use a photo instead</a></div>
+  <p class="small" id="mkNote" style="margin:8px 0 0">Claude gets your list, your calories left today and your food rules. For a photo, Claude opens ready to go: tap + in Claude, add a picture of your fridge or pantry, then send.</p>
+</div>
+<div class="card" id="rcCard">
+  <div class="row"><h3 class="sp" style="margin:0">My recipes</h3><button class="chipbtn" type="button" id="rcNew">+ Add a recipe</button></div>
+  <div id="rcList" style="margin-top:8px"></div>
+  <div id="rcForm" hidden style="margin-top:10px">
+    <label class="f" for="rcName">Recipe name</label><input class="in" id="rcName" placeholder="Quinoa patties">
+    <label class="f" for="rcIng">Ingredients, one per line</label>
+    <textarea class="in" id="rcIng" style="min-height:120px" placeholder="1 cup quinoa&#10;3 eggs&#10;1/2 cup mozzarella&#10;1 tbsp olive oil"></textarea>
+    <div class="two"><div><label class="f" for="rcServ">Makes how many servings?</label><input class="in" id="rcServ" type="number" inputmode="numeric" value="4" min="1"></div><div style="display:flex;align-items:flex-end"><button class="chipbtn pri" type="button" id="rcCount" style="width:100%">Count calories</button></div></div>
+    <div id="rcRows" style="margin-top:10px"></div>
+    <div id="rcTot" class="rctot" hidden></div>
+    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="chipbtn pri" type="button" id="rcSave">Save recipe</button><a class="chipbtn cl" id="rcAsk" href="https://claude.ai/new" target="_blank" rel="noopener">Ask Claude to check</a><button class="linkbtn" type="button" id="rcCancel">Cancel</button><button class="linkbtn" type="button" id="rcDel" hidden>Delete</button></div>
+    <p class="small" id="rcNote" style="margin:8px 0 0"></p>
+  </div>
+</div>
+<style>
+.pick{display:flex;gap:8px;flex-wrap:wrap}.pick button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-size:14px}
+.pick button.on{background:var(--peach);border-color:var(--mauve);font-weight:700;color:#2a1d1a}
+.rcr{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.rcr small{display:block;color:var(--mute);font-size:12px}.rcr input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:6px 8px;font-size:16px;width:100%;text-align:right}
+.rcr.q input{border-color:var(--berry)}
+.rctot{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);font-weight:700}
+.rci{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0}.rci:first-child{border-top:0}
+.rci .nm{flex:1;min-width:0}.rci .nm button{border:0;background:none;padding:0;font:inherit;font-weight:700;text-align:left;color:inherit}.rci .nm small{display:block;color:var(--mute);font-size:13px}
+</style>
+<div class="card">
   <h3>Ask Claude</h3>
   <textarea class="in" id="aiIn" style="min-height:70px" placeholder="A 400-calorie dinner with beef"></textarea>
   <div class="quick" id="aiQuick" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"></div>
@@ -922,6 +956,52 @@ const aiPrompt=q=>ME()+`\n\nRequest: ${q}\nGive 3 ideas or 1 recipe that fit all
 const aiUpd=()=>{const q=$('aiIn').value.trim();$('aiGo').href=q?'https://claude.ai/new?q='+safeQ(aiPrompt(q)):'https://claude.ai/new'};
 $('aiIn').addEventListener('input',aiUpd);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-aiq]');if(b){$('aiIn').value=b.dataset.aiq;aiUpd();window.open($('aiGo').href,'_blank','noopener')}});
+// What can I make?
+let mkType='snack';
+const mkPrompt=photo=>ME()+`\n\n`+(photo?`I'm attaching a photo of my fridge or pantry. Look at what's in it and suggest`:`Here's what I have at home: ${($('pIn').value||'').trim()||'(not listed)'}.\nSuggest`)+` 3 low-calorie ${mkType} ideas I can make mostly from ${photo?'what you see':'these'}, that fit all my food rules and my calories left today. For each: name, calories and protein per serving, and short steps (no more than 5). Quick to make. Plain text, no markdown symbols.`;
+function mkUpd(){$('mkGo').href='https://claude.ai/new?q='+safeQ(mkPrompt(false));$('mkPhoto').href='https://claude.ai/new?q='+safeQ(mkPrompt(true))}
+$('pIn').value=typeof S.settings.pantry==='string'?S.settings.pantry:'';
+let pT=0;$('pIn').addEventListener('input',()=>{mkUpd();clearTimeout(pT);pT=setTimeout(()=>{S.settings.pantry=$('pIn').value.slice(0,2000);save()},600)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(!b)return;mkType=b.dataset.mk;document.querySelectorAll('[data-mk]').forEach(x=>x.classList.toggle('on',x===b));mkUpd()});
+document.addEventListener('click',e=>{if(e.target.closest('#mkGo,#mkPhoto'))mkUpd()},true);
+mkUpd();
+
+// My recipes
+const RCS=()=>{let r=S.settings.recipes;if(!Array.isArray(r))r=S.settings.recipes=[];
+  for(let i=r.length-1;i>=0;i--){const x=r[i];if(!x||typeof x!=='object'||typeof x.n!=='string'){r.splice(i,1);continue}
+    x.serv=Math.max(1,Math.round(+x.serv||1));x.c=Math.max(0,Math.round(+x.c||0));if(!Array.isArray(x.lines))x.lines=[]}return r};
+let rcEdit=-1,rcLines=[];
+const rcClean=t=>String(t).replace(/\([^)]*\)/g,' ').split(/,| - /)[0].replace(/\s+/g,' ').trim();
+function rcParse(){const old={};rcLines.forEach(l=>{if(l.set)old[l.t]=l});
+  rcLines=$('rcIng').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,60).map(t=>{if(old[t])return old[t];
+    let m=null;try{m=matchSeg(rcClean(t))}catch(e){}
+    return m?{t,m:mlabel(m.mult||1)+m.n,c:Math.round(+m.c||0),p:m.p==null?null:Math.round(+m.p)}:{t,m:'',c:null,p:null}})}
+function rcRowsHTML(){$('rcRows').innerHTML=rcLines.map((l,i)=>`<div class="rcr${l.c==null?' q':''}"><span>${esc(l.t)}<small>${l.c==null?'Not in my list. Type the calories, or ask Claude.':l.set?'Your number':'Matched: '+esc(l.m)}</small></span><input type="number" inputmode="numeric" placeholder="?" value="${l.c==null?'':esc(l.c)}" data-rcl="${i}" aria-label="Calories for ${esc(l.t)}"></div>`).join('');rcTot()}
+function rcTot(){const sv=Math.max(1,Math.round(+$('rcServ').value||1)),miss=rcLines.filter(l=>l.c==null).length,tot=rcLines.reduce((a,l)=>a+(+l.c||0),0),
+  pr=rcLines.every(l=>l.p!=null)&&rcLines.length?rcLines.reduce((a,l)=>a+l.p,0):null;
+  $('rcTot').hidden=!rcLines.length;$('rcTot').innerHTML=`${fmt(tot)} calories total · <span style="color:var(--berry)">${fmt(Math.round(tot/sv))} per serving</span>${pr!=null?`<small style="display:block;font-weight:400;color:var(--mute)">About ${Math.round(pr/sv)} g protein per serving</small>`:''}${miss?`<small style="display:block;font-weight:400;color:var(--mute)">${miss} ingredient${miss>1?'s':''} still missing calories.</small>`:''}`;
+  $('rcAsk').href='https://claude.ai/new?q='+safeQ(`Count the calories and protein in this recipe. List each ingredient with its calories, then the total and the amount per serving. Plain text, no markdown symbols.\n\nRecipe: ${$('rcName').value.trim()||'My recipe'}\nMakes ${sv} servings\n${$('rcIng').value.trim()}`)}
+function rcOpen(i){rcEdit=i;const r=i>=0?RCS()[i]:null;$('rcForm').hidden=false;$('rcName').value=r?r.n:'';$('rcIng').value=r?r.lines.map(l=>l.t).join('\n'):'';$('rcServ').value=r?r.serv:4;
+  rcLines=r?r.lines.map(l=>({...l})):[];$('rcDel').hidden=i<0;$('rcNote').textContent='';rcRowsHTML();$('rcNew').hidden=true;$('rcName').focus()}
+function rcClose(){$('rcForm').hidden=true;$('rcNew').hidden=false;rcEdit=-1;rcLines=[];$('rcRows').innerHTML='';$('rcTot').hidden=true}
+function renderRecipes(){const r=RCS();$('rcList').innerHTML=r.length?r.map((x,i)=>`<div class="rci"><span class="nm"><button type="button" data-rce="${i}">${esc(x.n)}</button><small>${fmt(x.c)} cal per serving${x.p!=null?' · '+esc(x.p)+' g protein':''} · makes ${x.serv}</small></span><button class="chipbtn" type="button" data-rclog="${i}">Log 1 serving</button></div>`).join(''):'<p class="small" style="margin:4px 0 0">Add a recipe to count its calories and log a serving with one tap.</p>'}
+$('rcNew').onclick=()=>rcOpen(-1);$('rcCancel').onclick=rcClose;
+$('rcCount').onclick=()=>{rcParse();rcRowsHTML();if(!rcLines.length)$('rcNote').textContent='Add the ingredients first, one per line.';else $('rcNote').textContent='Check each match and fix any number that looks off.'};
+$('rcServ').addEventListener('input',rcTot);$('rcName').addEventListener('input',rcTot);$('rcIng').addEventListener('input',rcTot);
+document.addEventListener('input',e=>{const x=e.target.closest('[data-rcl]');if(!x)return;const l=rcLines[+x.dataset.rcl];if(!l)return;const v=x.value.trim();l.c=v===''?null:Math.max(0,Math.round(+v||0));l.set=true;l.p=null;rcTot()});
+$('rcSave').onclick=()=>{const n=$('rcName').value.trim();if(!n){$('rcNote').textContent='Give the recipe a name.';return}
+  if($('rcIng').value.trim()&&!rcLines.length)rcParse();
+  const sv=Math.max(1,Math.round(+$('rcServ').value||1)),miss=rcLines.filter(l=>l.c==null).length;
+  if(!rcLines.length){$('rcNote').textContent='Add the ingredients, then tap Count calories.';return}
+  if(miss){$('rcNote').textContent=`Fill in calories for ${miss} more ingredient${miss>1?'s':''} first (tap Ask Claude to check if you’re not sure).`;return}
+  const tot=rcLines.reduce((a,l)=>a+l.c,0),pr=rcLines.every(l=>l.p!=null)?Math.round(rcLines.reduce((a,l)=>a+l.p,0)/sv):null;
+  const rec={n:n.slice(0,80),serv:sv,c:Math.round(tot/sv),...(pr!=null?{p:pr}:{}),lines:rcLines.map(l=>({t:l.t,c:l.c,...(l.p!=null?{p:l.p}:{}),...(l.set?{set:1}:{}),...(l.m?{m:l.m}:{})}))};
+  const r=RCS();if(rcEdit>=0)r[rcEdit]=rec;else r.push(rec);save();renderRecipes();rcClose();toast('Recipe saved')};
+$('rcDel').onclick=()=>{if(rcEdit<0)return;RCS().splice(rcEdit,1);save();renderRecipes();rcClose();toast('Recipe deleted')};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-rce]');if(a){rcOpen(+a.dataset.rce);return}
+  const b=e.target.closest('[data-rclog]');if(b){const x=RCS()[+b.dataset.rclog];if(!x)return;addCopy({n:x.n+' (1 serving)',c:x.c,p:x.p});save();render();toast('Added '+x.n)}});
+renderRecipes();
+
 const IDEAS=[
 ['Your favorites, lighter',[
  ['Quinoa patties (2) + cucumbers','Your recipe makes 20, about 100 each',220,8],
