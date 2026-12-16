@@ -26,7 +26,8 @@ for (const f of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'])
 fs.writeFileSync(path.join(WWW, 'privacy.html'), `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seventy privacy</title></head>
 <body style="font:16px/1.5 system-ui,sans-serif;margin:24px;color:#4a3a42;background:#fbf1ee">
 <h1 style="font-size:22px;color:#6B4F5E">Seventy and your data</h1>
-<p>Everything you log in Seventy stays on this phone. It only leaves it if you send it yourself, for example with Ask Claude about my week.</p>
+<p>Everything you log in Seventy stays on this phone. It only leaves it if you send it yourself, for example with Ask Claude about my week or a meal photo.</p>
+<p>When you scan a barcode, only the barcode number is sent to Open Food Facts to look up the food.</p>
 </body></html>`);
 
 // 2. Capacitor project with the notifications plugin
@@ -34,7 +35,8 @@ write('package.json', JSON.stringify({
   name: 'seventy-android', private: true,
   dependencies: {
     '@capacitor/core': '8.7.1', '@capacitor/cli': '8.7.1', '@capacitor/android': '8.7.1',
-    '@capacitor/local-notifications': '8.3.1', sharp: '0.35.6',
+    '@capacitor/local-notifications': '8.3.1', '@capacitor/share': '8.0.3', '@capacitor/filesystem': '8.1.6',
+    '@capacitor-mlkit/barcode-scanning': '8.2.2', sharp: '0.35.6',
   },
 }, null, 2));
 write('capacitor.config.json', JSON.stringify({ appId: 'com.mushky.seventy', appName: 'Seventy', webDir: 'www' }, null, 2));
@@ -51,7 +53,12 @@ patch(M, '<uses-permission android:name="android.permission.INTERNET" />', `<use
 patch('android/variables.gradle', 'minSdkVersion = 24', 'minSdkVersion = 26');
 
 // Home screen widget and the reminder icon
+patch(M, `<category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>`, `<category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />`);
 patch(M, '</application>', `
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
         <receiver android:name=".SeventyWidget" android:exported="false" android:label="Seventy">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/seventy_widget_info" />
@@ -61,14 +68,32 @@ const JAVA = 'android/app/src/main/java/com/mushky/seventy';
 const mk = (f, txt) => { fs.mkdirSync(path.dirname(path.join(B, f)), { recursive: true }); write(f, txt); };
 mk(`${JAVA}/MainActivity.java`, `package com.mushky.seventy;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    // Set by a home screen shortcut or the widget's water button: log, water or weight
+    static volatile String pendingAction = null;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SeventyWidgetPlugin.class);
         super.onCreate(savedInstanceState);
+        takeAction(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        takeAction(intent);
+    }
+
+    private static void takeAction(Intent intent) {
+        if (intent == null) return;
+        Uri u = intent.getData();
+        if (u != null && "seventy".equals(u.getScheme())) pendingAction = u.getHost();
     }
 }
 `);
@@ -76,6 +101,7 @@ mk(`${JAVA}/SeventyWidgetPlugin.java`, `package com.mushky.seventy;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -95,6 +121,15 @@ public class SeventyWidgetPlugin extends Plugin {
         e.apply();
         SeventyWidget.updateAll(ctx);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void takeAction(PluginCall call) {
+        JSObject r = new JSObject();
+        String a = MainActivity.pendingAction;
+        MainActivity.pendingAction = null;
+        r.put("action", a == null ? "" : a);
+        call.resolve(r);
     }
 }
 `);
@@ -143,6 +178,9 @@ public class SeventyWidget extends AppWidgetProvider {
         Intent i = new Intent(ctx, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        Intent w = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("seventy://water"), ctx, MainActivity.class);
+        w.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        v.setOnClickPendingIntent(R.id.w_water, PendingIntent.getActivity(ctx, 1, w, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
     }
 }
@@ -165,6 +203,9 @@ mk('android/app/src/main/res/layout/seventy_widget.xml', `<?xml version="1.0" en
         android:max="100" android:progress="0" android:progressTint="#947481" android:progressBackgroundTint="#FFFFFF" />
     <TextView android:id="@+id/w_steps" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="6dp" android:text="0 / 10,000 steps" android:textSize="12sp" android:textColor="#6B4F5E" />
+    <TextView android:id="@+id/w_water" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="5dp" android:paddingBottom="5dp"
+        android:background="@drawable/seventy_widget_btn" android:text="+ Water" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFF" />
 </LinearLayout>
 `);
 mk('android/app/src/main/res/drawable/seventy_widget_bg.xml', `<?xml version="1.0" encoding="utf-8"?>
@@ -173,6 +214,35 @@ mk('android/app/src/main/res/drawable/seventy_widget_bg.xml', `<?xml version="1.
     <corners android:radius="22dp" />
 </shape>
 `);
+mk('android/app/src/main/res/drawable/seventy_widget_btn.xml', `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#9BB9C3" />
+    <corners android:radius="99dp" />
+</shape>
+`);
+// Press and hold the app icon: Log food, Add water, Weigh in
+const sc = (id, label, d) => `    <shortcut android:shortcutId="${id}" android:enabled="true" android:icon="@drawable/sc_${id}"
+        android:shortcutShortLabel="@string/sc_${id}" android:shortcutLongLabel="@string/sc_${id}">
+        <intent android:action="android.intent.action.VIEW" android:data="seventy://${id}"
+            android:targetPackage="com.mushky.seventy" android:targetClass="com.mushky.seventy.MainActivity" />
+    </shortcut>`;
+mk('android/app/src/main/res/xml/shortcuts.xml', `<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+${sc('log')}
+${sc('water')}
+${sc('weight')}
+</shortcuts>
+`);
+const scIcon = (id, bg, path) => mk(`android/app/src/main/res/drawable/sc_${id}.xml`, `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="${bg}" android:pathData="M24,0A24,24 0 1,0 24,48A24,24 0 1,0 24,0Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="${path}" />
+</vector>
+`);
+scIcon('log', '#F78D7D', 'M22,13h4v9h9v4h-9v9h-4v-9h-9v-4h9z');
+scIcon('water', '#9BB9C3', 'M24,11C24,11 15,21 15,27a9,9 0 0,0 18,0C33,21 24,11 24,11z');
+scIcon('weight', '#947481', 'M14,15h20a3,3 0 0,1 3,3v15a3,3 0 0,1 -3,3h-20a3,3 0 0,1 -3,-3v-15a3,3 0 0,1 3,-3zM24,19a6,6 0 0,0 -6,6h3a3,3 0 0,1 6,0h3a6,6 0 0,0 -6,-6z');
 mk('android/app/src/main/res/drawable/ic_stat_seventy.xml', `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
@@ -193,7 +263,7 @@ mk('android/app/src/main/res/xml/seventy_widget_info.xml', `<?xml version="1.0" 
     android:description="@string/widget_desc" />
 `);
 patch('android/app/src/main/res/values/strings.xml', '</resources>',
-  '    <string name="privacy_policy_url">file:///android_asset/public/privacy.html</string>\n    <string name="widget_desc">Calories left and steps today</string>\n</resources>');
+  '    <string name="privacy_policy_url">file:///android_asset/public/privacy.html</string>\n    <string name="widget_desc">Calories left and steps today</string>\n    <string name="sc_log">Log food</string>\n    <string name="sc_water">Add water</string>\n    <string name="sc_weight">Weigh in</string>\n</resources>');
 patch('android/app/src/main/res/values/ic_launcher_background.xml', '#FFFFFF', MAUVE);
 patch('android/app/src/main/res/values/styles.xml', '<item name="android:background">@drawable/splash</item>',
   `<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">${MAUVE}</item>`);

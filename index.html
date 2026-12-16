@@ -208,17 +208,41 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .ico.on{color:var(--berry)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:4px;vertical-align:1px}
 
+
+/* Easier logging */
+.pv{margin-top:8px;display:grid;gap:2px}.pv[hidden]{display:none}
+.pvr{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink)}.pvr span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pvr small{color:var(--mute)}.pvr.ok span{color:var(--ink)}.pvr.chk span,.pvr.q span{color:var(--mute)}.pvr.q b{color:#F78D7D}
+.xtools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.xtools .chipbtn{min-height:36px;padding:4px 12px;font-size:13px}
+#ymeal:empty{display:none}#ymeal{margin-top:8px}#ymeal .chipbtn{min-height:36px;font-size:13px}
+#usualWrap[hidden],#nightBox[hidden],#comboBox[hidden],#scanBox[hidden]{display:none}
+.nightc .nb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.nightc .nb button{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:76px;border:1px solid var(--line);border-radius:16px;background:var(--peach);color:#2a1d1a;padding:12px;font-size:16px;text-align:left}
+.nightc .nb button b{font-size:20px;color:#6B4F5E}.nightc .nb .nbw{background:#9BB9C3}
+#comboBox,#missBox{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;align-items:center;width:100%}.mrow small{display:block;color:var(--mute);font-size:12px}.mrow .in{margin:0;min-height:40px}
+.stp{display:inline-flex;gap:6px;margin-top:4px}.stp button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 16px Poppins,system-ui,sans-serif;line-height:1;padding:0}
+.frw{display:flex;align-items:center;gap:4px}.frw .fr{flex:1;min-width:0}.frw .stp{margin:0}.frw .stp button{width:28px;height:28px;font-size:15px}
+#scanBox{position:fixed;inset:0;z-index:60;background:rgba(30,20,25,.85);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px}
+#scanBox video{width:100%;max-height:50vh;border-radius:16px;background:#000;object-fit:cover}#scanBox .small{color:#fff}
 </style>
+  <div id="nightBox" hidden></div>
+  <div class="warn" id="comboBox" hidden></div>
   <div class="warn" id="missBox" hidden></div>
   <div class="card logbox">
     <h2 style="font-size:20px;margin-bottom:8px">What did you eat?</h2>
+    <div id="usualWrap" hidden><div class="lbl" id="usualLbl">Usual</div><div class="favs" id="usual" style="margin-top:2px"></div></div>
     <textarea class="in" id="logIn" enterkeyhint="enter" aria-label="What did you eat? One food per line" placeholder="Tuna bagel&#10;Pickles&#10;Coffee"></textarea>
+    <div class="pv" id="pv" hidden></div>
     <div class="when" id="whenPick"></div>
+    <div id="ymeal"></div>
     <div class="tools">
       <button class="btn" id="logBtn">Add</button>
       <button class="btn ghost" id="wQuick" data-water="1" type="button" aria-label="Add a glass of water"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M13 3C13 3 5 11.6 5 16.5a8 8 0 0 0 16 0C21 11.6 13 3 13 3z" fill="#9BB9C3"/><ellipse cx="9.6" cy="16.6" rx="1.8" ry="3" fill="#fff" opacity=".7"/><circle cx="21.5" cy="7" r="5.5" fill="#F78D7D"/><path d="M21.5 4.6v4.8M19.1 7h4.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span id="wQuickN">0/8</span></button>
       <span class="small" id="logState"></span>
     </div>
+    <div class="xtools"><button class="chipbtn" type="button" id="scanBtn">Scan barcode</button><button class="chipbtn" type="button" id="photoBtn">Photo</button><button class="chipbtn" type="button" id="pasteBtn">Paste</button></div>
+    <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
     <div class="sug" id="sug"></div>
     <button class="ico" style="font-size:14px;min-width:0;padding:0 2px;color:var(--ink);font-weight:700;margin-top:6px" id="yBtn" type="button">Repeat from yesterday</button>
     <div class="sug" id="yList" hidden></div>
@@ -239,6 +263,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
     <div class="small" id="stepNote" style="margin-top:6px"></div>
   </div>
   <p class="small" id="saveNote"></p>
+  <div id="scanBox" hidden><video id="scanV" playsinline muted hidden></video><div class="small" id="scanNote"></div><input class="in" id="scanNum" inputmode="numeric" placeholder="Barcode numbers"><div class="row" style="gap:8px"><button class="chipbtn pri" type="button" id="scanGo">Look up</button><button class="chipbtn" type="button" id="scanX">Close</button></div></div>
 </section>
 
 <style>
@@ -314,6 +339,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
       <div class="remrow"><label class="sw"><input type="checkbox" data-rem="w"> Morning weigh-in</label><input class="in" type="time" data-remt="w" aria-label="Weigh-in reminder time"></div>
       <div class="remrow"><label class="sw"><input type="checkbox" data-rem="l"> Log lunch</label><input class="in" type="time" data-remt="l" aria-label="Lunch reminder time"></div>
       <div class="remrow"><label class="sw"><input type="checkbox" data-rem="d"> Log dinner</label><input class="in" type="time" data-remt="d" aria-label="Dinner reminder time"></div>
+      <div class="remrow"><label class="sw"><input type="checkbox" data-rem="q"> Missing calories</label><input class="in" type="time" data-remt="q" aria-label="Missing calories reminder time"></div>
       <div class="small" id="remNote" style="margin-top:6px"></div>
       <button class="chipbtn" id="remAllow" type="button" hidden style="margin-top:8px">Allow notifications</button>
     </div>
@@ -772,7 +798,7 @@ function parseMeal(txt){const out=[];for(const raw of txt.split(/\n|,|;/)){const
 const mlabel=m=>m===1?'':(m===.5?'½ × ':m===.25?'¼ × ':m===.75?'¾ × ':(+m.toFixed(2))+' × ');
 function reviewHTML(rows){return rows.map((r,i)=>r.miss?
   `<div class="rv"><span><span class="st q">?</span>${esc(r.seg)}<small><a href="${esc(askLink(r.seg))}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Ask Claude</a> · or leave blank to fill in later</small></span><input type="number" inputmode="numeric" placeholder="Calories" data-rc="${i}" aria-label="Calories for ${esc(r.seg)}"></div>`:
-  `<div class="rv"><span><span class="st ok">✓</span>${r.alts&&r.alts.length>1?`<select class="rsel" data-ra="${i}" aria-label="Match for ${esc(r.seg)}">${r.alts.map((a,j)=>`<option value="${j}"${a[0]===r.n?' selected':''}>${esc(mlabel(r.mult||1)+a[0])}</option>`).join('')}</select>`:esc(mlabel(r.mult||1)+r.n)}<small>${r.src==='typed'?'your number':esc(r.seg)}${r.p!=null&&r.p!==undefined?' · '+esc(r.p)+' g protein':''}</small></span><input type="number" inputmode="numeric" value="${esc(r.c)}" data-rc="${i}" aria-label="Calories"></div>`).join('')+
+  `<div class="rv"><span><span class="st ok">✓</span>${r.alts&&r.alts.length>1?`<select class="rsel" data-ra="${i}" aria-label="Match for ${esc(r.seg)}">${r.alts.map((a,j)=>`<option value="${j}"${a[0]===r.n?' selected':''}>${esc(mlabel(r.mult||1)+a[0])}</option>`).join('')}</select>`:esc(mlabel(r.mult||1)+r.n)}<small>${r.src==='typed'?'your number':esc(r.seg)}${r.p!=null&&r.p!==undefined?' · '+esc(r.p)+' g protein':''}</small><span class="stp"><button type="button" data-rm="${i}" aria-label="Less">−</button><button type="button" data-rp="${i}" aria-label="More">+</button></span></span><input type="number" inputmode="numeric" value="${esc(r.c)}" data-rc="${i}" aria-label="Calories"></div>`).join('')+
   `<div class="row" style="margin-top:12px;gap:8px"><button class="chipbtn" type="button" id="mealSaveOpen">Save as meal</button><span id="mealNameWrap" hidden><input class="in" id="mealName" placeholder="Meal name" style="min-height:40px;width:160px;padding:6px 10px"></span></div>`}
 function rvTotal(){let t=0;document.querySelectorAll('#edF [data-rc]').forEach(x=>t+=+x.value||0);$('edSave').textContent='Add all · '+fmt(t)}
 
@@ -864,7 +890,7 @@ $('edSave').onclick=()=>{if(!ED)return;const{kind,key}=ED,num=id=>{const v=$(id)
   if(kind==='multi'){const rows=key,d=day(today),added=[];
     rows.forEach((r,i)=>{const v=$('edF').querySelector(`[data-rc="${i}"]`).value.trim();const name=r.miss?r.seg:mlabel(r.mult||1)+r.n;
       const pv=r.miss||r.p==null?undefined:(v!==''&&+r.c>0&&+v!==+r.c?Math.round(r.p*(+v)/(+r.c)):r.p);const o=foodObj(name,v===''?0:+v,pv,v==='');d.foods.push(o);added.push(o);
-      if(!r.miss&&r.src!=='typed')S.settings.learn[lkey(r.seg)]=r.n});
+      if(!r.miss&&r.src!=='typed'&&r.src!=='scan')S.settings.learn[lkey(r.seg)]=r.n});
     const mn=$('mealName')&&!$('mealNameWrap').hidden?$('mealName').value.trim():'';
     if(mn)S.settings.meals.unshift({n:mn.slice(0,40),items:added.filter(o=>!o.q).map(o=>({n:o.n,c:o.c,...(o.p>=0?{p:o.p}:{})}))});
     save();closeEd();$('logIn').value='';saveDraft();render();renderSug();
@@ -895,7 +921,7 @@ function foodListHTML(d){if(!d.foods.length)return '<p class="small">Nothing yet
   const order=Object.keys(WHEN).filter(k=>g[k]),last=mealOf(it[it.length-1][0]);
   return order.map(k=>{const rows=g[k],tot=rows.reduce((a,[f])=>a+(f.q?0:(+f.c||0)),0),open=k in flOpen?flOpen[k]:k===last;
     return `<details class="fg" data-fg="${k}"${open?' open':''}><summary><span class="fgn">${k}</span><span class="fgc">${rows.length===1?'1 food':rows.length+' foods'}</span><b>${fmt(tot)}</b></summary>`+
-      rows.map(([f,i])=>`<button type="button" class="fr" data-edf="${i}"><span class="frn">${esc(f.n)}${f.p?`<small> · ${esc(f.p)} g protein</small>`:''}</span>${f.q?'<span class="qtag">? cal</span>':`<span class="frc">${fmt(f.c)}</span>`}</button>`).join('')+'</details>'}).join('')}
+      rows.map(([f,i])=>`<div class="frw"><button type="button" class="fr" data-edf="${i}"><span class="frn">${esc(f.n)}${f.p?`<small> · ${esc(f.p)} g protein</small>`:''}</span>${f.q?'<span class="qtag">? cal</span>':`<span class="frc">${fmt(f.c)}</span>`}</button>${f.q?'':`<span class="stp"><button type="button" data-fm="${i}" aria-label="Less">−</button><button type="button" data-fp="${i}" aria-label="More">+</button></span>`}</div>`).join('')+'</details>'}).join('')}
 document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('details.fg>summary');if(sm){const el=sm.parentNode;flOpen[el.dataset.fg]=!el.open}},true);
 const prevKey=()=>{const d=parse(today);d.setDate(d.getDate()-1);return key(d)};
 function renderYesterday(){const y=(S.days[prevKey()]||{}).foods||[],el=$('yList');
@@ -1050,7 +1076,8 @@ if(NATIVE){
   const LN=(m,o)=>CAP.nativePromise('LocalNotifications',m,o||{});
   const REM=[{k:'w',t:'07:30',title:'Time to weigh in',body:'Step on the scale after the first feed, then log it in Seventy.'},
     {k:'l',t:'13:30',title:'What did you have for lunch?',body:'Take 10 seconds to log it in Seventy.'},
-    {k:'d',t:'19:30',title:'Log your dinner',body:'Add dinner now so tonight’s night bank is right.'}];
+    {k:'d',t:'19:30',title:'Log your dinner',body:'Add dinner now so tonight’s night bank is right.'},
+    {k:'q',t:'20:30',title:'Fill in your calories',body:'Some foods are still missing calories. Tap to fill them in.'}];
   const remCfg=()=>{const st=S.settings;const r=st.rem=st.rem&&typeof st.rem==='object'&&!Array.isArray(st.rem)?st.rem:{};
     REM.forEach(x=>{const v=r[x.k]=r[x.k]&&typeof r[x.k]==='object'?r[x.k]:{};v.on=v.on!==false;if(!/^\d{2}:\d{2}$/.test(v.t||''))v.t=x.t});return r};
   const mins=f=>sk(f.tm);
@@ -1071,7 +1098,7 @@ if(NATIVE){
   async function remSchedule(force){if(remBusy)return;remBusy=true;
     try{const r=remCfg(),now=new Date(),list=[];
       if(remPerm==='granted')for(let i=0;i<7;i++)REM.forEach((x,j)=>{const v=r[x.k];if(!v.on)return;const[H,M]=v.t.split(':').map(Number);
-        const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,H,M,0,0);if(at-now<60e3)return;if(i===0&&doneToday(x.k))return;
+        const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,H,M,0,0);if(at-now<60e3)return;if(x.k==='q'&&(i>0||!missList().length))return;if(i===0&&doneToday(x.k))return;
         list.push({id:7000+i*10+j,title:x.title,body:x.body,schedule:{at:at.toISOString(),allowWhileIdle:true},smallIcon:'ic_stat_seventy',iconColor:'#947481',isExactNotification:false})});
       const sig=JSON.stringify(list.map(n=>[n.id,n.schedule.at]));
       if(!force&&sig===remSig)return;
@@ -1091,6 +1118,226 @@ if(NATIVE){
     const r=remCfg();await remPermCheck(!asked&&REM.some(x=>r[x.k].on));try{localStorage.setItem('seventy-rem-asked','1')}catch(e){}
     remInit=true;remSchedule(true);wg()},600);
 }
+
+
+// ===== Easier logging =====
+const slotNow=()=>{const d=new Date();return mealOf({tm:pad(d.getHours())+':'+pad(d.getMinutes())})};
+const slotSel=()=>whenSel!=='Now'?whenSel:slotNow();
+const daysBack=n=>{const d=parse(today);d.setDate(d.getDate()-n);return key(d)};
+function addedNote(objs,label){const ls=$('logState');buzz();
+  ls.innerHTML=esc(label)+' · <button class="linkbtn" id="undoEasy" style="min-height:32px">Undo</button>';
+  $('undoEasy').onclick=()=>{const d=day(today);d.foods=d.foods.filter(f=>!objs.includes(f));save();render();ls.textContent=''};
+  clearTimeout(window.__ue);window.__ue=setTimeout(()=>{if($('undoEasy'))ls.textContent=''},7000)}
+function pushFoods(list){const d=day(today),objs=list.map(f=>foodObj(f.n,f.c,f.p));d.foods.push(...objs);save();render();return objs}
+
+// Usual foods for this time of day, from the last 30 days (eaten on 2 or more days)
+function usuals(slot,n){const cut=daysBack(30),m=new Map();
+  for(const k of Object.keys(S.days).sort()){if(k<cut||k>=today)continue;
+    for(const f of S.days[k].foods||[]){if(f.q||!f.n||mealOf(f)!==slot)continue;const x=m.get(f.n)||{n:f.n,days:new Set()};x.days.add(k);x.c=+f.c||0;x.p=f.p;m.set(f.n,x)}}
+  const had=new Set(day(today).foods.filter(f=>mealOf(f)===slot).map(f=>f.n));
+  return [...m.values()].filter(x=>x.days.size>=2&&!had.has(x.n)).sort((a,b)=>b.days.size-a.days.size).slice(0,n)}
+let USU=[];
+function renderUsual(){const night=nightFood(new Date().getHours()),slot=night&&whenSel==='Now'?'Night':slotSel();
+  USU=usuals(slot,night&&whenSel==='Now'?4:6);
+  // Night (8pm to 4am): big one-tap buttons at the top
+  const nb=$('nightBox');
+  if(night&&whenSel==='Now'){const d=day(today);nb.hidden=false;
+    nb.innerHTML=`<div class="card nightc"><div class="row"><h2 class="sp" style="font-size:20px">Night</h2><span class="small">${fmt(Math.max(0,S.settings.nightBank-nightEaten()))} left in night bank</span></div><div class="nb">${USU.map((f,i)=>`<button type="button" data-us="${i}"><span>${esc(f.n)}</span><b>${fmt(f.c)}</b></button>`).join('')}<button type="button" class="nbw" data-water="1"><span>Water</span><b>${d.water||0} / ${S.settings.waterGoal}</b></button></div></div>`;
+    $('usualWrap').hidden=true}
+  else{nb.hidden=true;nb.innerHTML='';
+    $('usualWrap').hidden=!USU.length;$('usualLbl').textContent='Usual '+slot.toLowerCase();
+    $('usual').innerHTML=USU.map((f,i)=>`<button type="button" data-us="${i}">${esc(f.n)}<small>${fmt(f.c)}</small></button>`).join('')}}
+const nightEaten=()=>day(today).foods.filter(f=>{if(f.when)return f.when==='Night';const h=+String(f.tm||'12').split(':')[0];return nightFood(h)}).reduce((a,f)=>a+(+f.c||0),0);
+
+// Same meal as yesterday
+function renderYMeal(){const slot=slotSel(),el=$('ymeal'),y=((S.days[prevKey()]||{}).foods||[]).filter(f=>!f.q&&mealOf(f)===slot);
+  const had=new Set(day(today).foods.filter(f=>mealOf(f)===slot).map(f=>f.n));
+  if(!y.length||y.every(f=>had.has(f.n))){el.innerHTML='';return}
+  el.innerHTML=`<button class="chipbtn" type="button" id="ymBtn">Same ${slot.toLowerCase()} as yesterday · ${fmt(y.reduce((a,f)=>a+(+f.c||0),0))}</button>`}
+
+// Foods often logged together: offer once to save them as a meal
+function findCombo(){const cut=daysBack(30),no=S.settings.comboNo||[],m=new Map();
+  const mealSets=new Set(S.settings.meals.map(x=>x.items.map(i=>i.n).sort().join('|')));
+  for(const k of Object.keys(S.days).sort()){if(k<cut||k>=today)continue;
+    const fs=(S.days[k].foods||[]).filter(f=>!f.q&&f.n&&f.ts).sort((a,b)=>a.ts-b.ts);let g=[];
+    const flush=()=>{const names=[...new Set(g.map(f=>f.n))].sort();if(names.length>=2&&names.length<=6){const key2=names.join('|');const x=m.get(key2)||{names,days:new Set(),items:null};x.days.add(k);x.items=names.map(n=>{const f=g.find(z=>z.n===n);return{n,c:+f.c||0,...(f.p>=0?{p:f.p}:{})}});m.set(key2,x)}g=[]};
+    for(const f of fs){if(g.length&&f.ts-g[g.length-1].ts>5000)flush();g.push(f)}flush()}
+  return [...m.entries()].filter(([k,x])=>x.days.size>=3&&!no.includes(k)&&!mealSets.has(k)).sort((a,b)=>b[1].days.size-a[1].days.size)[0]||null}
+let COMBO=null;
+function renderCombo(){COMBO=findCombo();const el=$('comboBox');el.hidden=!COMBO;if(!COMBO)return;
+  const nm=COMBO[1].names.join(' + ');
+  el.innerHTML=`<span class="sp">You often have <b>${esc(nm)}</b>. Save it as a meal?</span><button class="linkbtn" style="color:inherit;min-height:32px" id="comboYes">Save</button><button class="linkbtn" style="color:inherit;min-height:32px;font-weight:400" id="comboNo">No</button>`}
+
+// Foods missing calories from the last 7 days: fill them in right here
+function missList(){const out=[];for(let i=0;i<7;i++){const k=daysBack(i),d=S.days[k];if(!d||!d.foods)continue;d.foods.forEach((f,j)=>{if(f.q)out.push({k,j,f})})}return out}
+function renderMiss(){const ms=missList(),el=$('missBox');el.hidden=!ms.length;if(!ms.length){el.innerHTML='';return}
+  const lab=k=>k===today?'Today':k===prevKey()?'Yesterday':new Date(parse(k)).toLocaleDateString(undefined,{weekday:'long'});
+  el.innerHTML=`<div style="flex-basis:100%"><b>${ms.length===1?'1 food needs':ms.length+' foods need'} calories</b></div>`+ms.slice(0,6).map(x=>`<div class="mrow"><span>${esc(x.f.n)}<small>${lab(x.k)} · <a href="${esc(askLink(x.f.n))}" target="_blank" rel="noopener" style="color:inherit">Ask Claude</a></small></span><input class="in" type="number" inputmode="numeric" placeholder="cal" data-mq="${x.k}|${x.j}" aria-label="Calories for ${esc(x.f.n)}"></div>`).join('')+`<button class="chipbtn pri" type="button" id="missSave" style="margin-top:8px">Save</button>`}
+
+function renderEasy(){if(!window.__easyReady)return;for(const f of [renderUsual,renderYMeal,renderCombo,renderMiss,renderPv])try{f()}catch(e){console.error(e)}}
+
+// Is this match clear enough to add without the check step?
+const UNITW=/\b(slices?|cups?|pieces?|tbsp|tsp|oz|bowls?|glass(?:es)?|servings?|portions?|small|medium|large|pouch(?:es)?|cans?|sticks?|bars?)\b/g;
+const sKey=n=>pKey(String(n).replace(/\([^)]*\)/g,' ').toLowerCase().replace(UNITW,' '));
+function isSure(r){if(!r||r.miss||r.fz)return false;if(r.src==='typed'||r.src==='scan')return true;
+  if(S.settings.learn[lkey(r.seg)]===r.n)return true;
+  const a=amount(r.seg),base=a?a.rest:r.seg;const b=sKey(base),b2=sKey2(base);return !!b&&(b===sKey(r.n)||b===pKey(r.n)||b2===sKey2(r.n))}
+const sKey2=n=>normS(String(n).replace(/\([^)]*\)/g,' ').toLowerCase().replace(UNITW,' ')).replace(/\b\d+\b/g,' ').trim().split(/\s+/).filter(Boolean).map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ');
+function rowName(r){return r.miss?r.seg:mlabel(r.mult||1)+r.n}
+
+// Live preview: what each line will log
+let pvT=0;
+function renderPv(){const el=$('pv'),txt=$('logIn').value.trim();if(!txt){el.hidden=true;el.innerHTML='';return}
+  let rows=[];try{rows=parseMeal(txt)}catch(e){}
+  if(!rows.length){el.hidden=true;return}
+  el.hidden=false;
+  el.innerHTML=rows.map(r=>r.miss?`<div class="pvr q"><span>? ${esc(r.seg)}</span><b>?</b></div>`:
+    `<div class="pvr ${isSure(r)?'ok':'chk'}"><span>${isSure(r)?'✓':'•'} ${esc(rowName(r))}${r.p!=null?`<small> · ${esc(r.p)} g</small>`:''}</span><b>${fmt(r.c)}</b></div>`).join('')+
+    (rows.every(isSure)?'':`<div class="small" style="margin-top:2px">Add lets you check the • and ? lines first.</div>`)}
+$('logIn').addEventListener('input',()=>{clearTimeout(pvT);pvT=setTimeout(renderPv,180)});
+
+function addRows(rows){const objs=pushFoods(rows.map(r=>({n:rowName(r),c:r.c,p:r.p})));
+  $('logIn').value='';saveDraft();renderSug();renderPv();
+  addedNote(objs,objs.length===1?'Added '+objs[0].n:'Added '+objs.length+' foods');toast(objs.length===1?'Added '+String(objs[0].n).slice(0,28):'Added '+objs.length+' foods')}
+$('logBtn').onclick=()=>{
+  const txt=$('logIn').value.trim();if(!txt){$('logState').textContent='Type a food first.';$('logIn').focus();return}
+  const rows=parseMeal(txt);if(!rows.length)return;
+  if(rows.every(isSure)){addRows(rows);return}
+  openEd('multi',rows)};
+
+// − and +
+const stepUp=m=>m<1?Math.min(1,m+.25):m+1;
+const stepDn=m=>m>1?Math.max(1,m-1):m>.25?m-.25:m;
+const MULT=/^(\d+(?:\.\d+)?|½|¼|¾)\s×\s(.+)$/;
+const mOf=n=>{const x=String(n).match(MULT);if(!x)return[1,String(n)];const q={'½':.5,'¼':.25,'¾':.75}[x[1]]??+x[1];return[q,x[2]]};
+function stepFood(f,up){const[m,base]=mOf(f.n),nm=up?stepUp(m):stepDn(m);if(nm===m)return false;
+  const r=nm/m;f.n=(mlabel(nm)+base).slice(0,80);f.c=Math.round((+f.c||0)*r);if(f.p!=null&&f.p!=='')f.p=Math.round(+f.p*r);return true}
+document.addEventListener('click',e=>{const t=e.target;
+  const sm=t.closest('[data-fm],[data-fp]');if(sm){e.stopPropagation();const i=+(sm.dataset.fm??sm.dataset.fp),d=day(today),f=d.foods[i];if(!f)return;
+    if(stepFood(f,sm.dataset.fp!==undefined)){save();render();buzz()}else $('logState').textContent='Tap the food to delete it.';return}
+  const rs=t.closest('#edF [data-rm],#edF [data-rp]');if(rs&&ED&&ED.kind==='multi'){const i=+(rs.dataset.rm??rs.dataset.rp),r=ED.key[i];if(!r||r.miss)return;
+    ED.key.forEach((x,j)=>{const inp=$('edF').querySelector(`[data-rc="${j}"]`);if(!inp||x.miss){if(inp)x.typedC=inp.value;return}const v=inp.value.trim();if(v!==''&&+v!==+x.c){if(x.p!=null&&+x.c>0)x.p=Math.round(x.p*(+v)/(+x.c));x.c=+v}});
+    const m=r.mult||1,nm=rs.dataset.rp!==undefined?stepUp(m):stepDn(m);if(nm===m)return;
+    const k=nm/m;r.mult=nm;r.c=Math.round(r.c*k);if(r.p!=null)r.p=Math.round(r.p*k);
+    $('edF').innerHTML=reviewHTML(ED.key);ED.key.forEach((x,j)=>{if(x.miss&&x.typedC){const inp=$('edF').querySelector(`[data-rc="${j}"]`);if(inp)inp.value=x.typedC}});rvTotal();buzz();return}
+  const us=t.closest('[data-us]');if(us){const f=USU[+us.dataset.us];if(!f)return;const objs=pushFoods([{n:f.n,c:f.c,p:f.p}]);addedNote(objs,'Added '+f.n);toast('Added '+String(f.n).slice(0,28));return}
+  if(t.closest('#ymBtn')){const slot=slotSel(),y=((S.days[prevKey()]||{}).foods||[]).filter(f=>!f.q&&mealOf(f)===slot);
+    const ws=whenSel;if(ws==='Now')whenSel=slot;const objs=pushFoods(y.map(f=>({n:f.n,c:f.c,p:f.p})));whenSel=ws;render();
+    addedNote(objs,'Added yesterday’s '+slot.toLowerCase());toast('Added '+objs.length+(objs.length===1?' food':' foods'));return}
+  if(t.closest('#comboYes')&&COMBO){const x=COMBO[1];const jn=x.names.join(' + ');S.settings.meals.unshift({n:jn.length<=40?jn:x.names[0].slice(0,28)+' + '+(x.names.length-1)+' more',items:x.items});save();render();toast('Saved to My meals');return}
+  if(t.closest('#comboNo')&&COMBO){(S.settings.comboNo=S.settings.comboNo||[]).push(COMBO[0]);save();renderCombo();return}
+  if(t.closest('#missSave')){let n=0;document.querySelectorAll('#missBox [data-mq]').forEach(inp=>{const v=inp.value.trim();if(v===''||!isFinite(+v))return;
+      const[k,j]=inp.dataset.mq.split('|'),f=(S.days[k]&&S.days[k].foods||[])[+j];if(!f||!f.q)return;f.c=Math.min(10000,Math.max(0,Math.round(+v)));delete f.q;if(f.p==null){const g=guessP(f.n,f.c);if(g!=null)f.p=g}n++});
+    if(n){save();render();toast(n===1?'Calories saved':n+' saved')}else $('logState').textContent='Type the calories first.';return}
+},true);
+
+// Typos and loose amounts: "bagle", "eggz", "small coffee", "a bowl of cereal"
+function editDist(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j}
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
+function vocab(){const v=new Set(),add=n=>normS(String(n).replace(/\([^)]*\)/g,' ')).split(/\s+/).forEach(w=>{if(w.length>=3&&!/\d/.test(w))v.add(w)});
+  FOODS.forEach(x=>add(x[0]));S.settings.favs.forEach(x=>add(x.n));histFoods().forEach(x=>add(x.n));S.settings.meals.forEach(m=>add(m.n));
+  try{IDEAS.forEach(g=>g[1].forEach(x=>add(x[0])))}catch(e){}return v}
+function fixTypos(text){const v=vocab();let ch=false;
+  const out=String(text).split(/(\s+)/).map(w=>{const lw=w.toLowerCase();if(lw.length<4||/\d/.test(lw)||v.has(lw)||v.has(stem(lw)))return w;
+    let best=null,bd=9;const lim=lw.length>=7?2:1;for(const x of v){if(Math.abs(x.length-lw.length)>lim)continue;const dd=editDist(lw,x);if(dd<bd){bd=dd;best=x}if(bd===1&&lim===1)break}
+    if(best&&bd<=lim){ch=true;return best}return w}).join('');return ch?out:null}
+const SIZEW={small:.75,little:.75,large:1.5,big:1.5,huge:2,jumbo:2};
+const FILLW=/^(?:bowls?|plates?|cups?|mugs?|glass(?:es)?|handfuls?|pieces?|servings?|portions?|scoops?|cans?|boxes|box|bags?|slices?|bottles?|bit)\s+of\s+/i;
+const matchSeg0=matchSeg;
+matchSeg=function(seg){
+  const z=String(seg).trim().match(/^(small|little|large|big|huge|jumbo)\s+(.+)$/i);
+  if(z){const r=matchSeg0(z[2]);if(r&&r.src!=='typed'&&!/\b(small|little|large|big|huge|jumbo|medium)\b/i.test(r.n)){const f=SIZEW[z[1].toLowerCase()];
+    return{...r,seg,c:Math.round(r.c*f),p:r.p==null?undefined:Math.round(r.p*f),mult:+((r.mult||1)*f).toFixed(2)}}}
+  const r=matchSeg0(seg);if(r)return r;
+  const a=amount(seg),rest=a?a.rest:String(seg).trim(),r2=rest.replace(FILLW,'');
+  const seg2=r2!==rest?(a&&a.q!==1?a.q+' '+r2:r2):seg;
+  if(seg2!==seg){const x=matchSeg0(seg2);if(x)return{...x,seg}}
+  const seg3=fixTypos(seg2);if(seg3){const x=matchSeg0(seg3);if(x)return{...x,seg,fz:true}}
+  return null};
+function sugTypos(){const el=$('sug');if(el.innerHTML)return;
+  const lines=$('logIn').value.split('\n'),q=lines[lines.length-1].trim();if(!q||q.length<4)return;const fx=fixTypos(q);if(!fx)return;
+  const r=search(fx);el.innerHTML=r.slice(0,4).map(([n,c,p])=>`<button data-food="${esc(n)}" data-cal="${c}" data-p="${p==null?'':p}"><span>${esc(n)}</span><b>${fmt(c)}${p!=null?' · '+p+'g':''}</b></button>`).join('')}
+const renderSug0=renderSug;renderSug=function(){renderSug0();sugTypos()};
+$('logIn').addEventListener('input',sugTypos);
+
+// Paste a list (for example from Claude): "2 eggs, 140, 12" or "Bagel – 280 cal – 11 g protein"
+function cleanLine(l){l=String(l).replace(/\*\*|__|`/g,'').replace(/\(([^()]*\d{2,}[^()]*)\)/g,' $1 ').replace(/^\s*(?:[-*•·▪◦]|\d+[.)])\s+/,'').replace(/\s+/g,' ').trim();
+  if(!l||/^(total|totals|meal total|overall|grand total)\b/i.test(l))return '';
+  const m=l.match(/^(.*?[^\s,:;–—|-])[\s,:;–—|-]+(?:~|about|approx\.?|around)?\s*(\d{2,4})\s*(?:k?cals?|calories)?\b(?:[\s,;–—|-]+(?:protein[:\s]*)?(\d{1,3}(?:\.\d+)?)\s*(?:g|grams?)?\s*(?:of\s+)?(?:protein|prot|p)?)?\s*$/i);
+  if(!m)return l.length<=50&&!/[.!?:]$/.test(l)&&l.split(' ').length<=7?l:'';
+  return m[1].replace(/[\s,:;–—|-]+$/,'').trim()+' '+m[2]+(m[3]?' '+Math.round(+m[3])+'g':'')}
+const cleanPaste=t=>String(t).split(/\r?\n/).map(cleanLine).filter(Boolean).join('\n');
+function insertPaste(t){const c=cleanPaste(t);if(!c){$('logState').textContent='Nothing to add from that.';return}
+  const el=$('logIn');el.value=(el.value.trim()?el.value.replace(/\s+$/,'')+'\n':'')+c;el.dispatchEvent(new Event('input'));renderPv();el.focus();$('logState').textContent='Check the lines, then tap Add.'}
+$('logIn').addEventListener('paste',e=>{const t=e.clipboardData&&e.clipboardData.getData('text');if(t&&/\n/.test(t.trim())){e.preventDefault();insertPaste(t)}});
+$('pasteBtn').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+  if(!t||!t.trim()){$('logIn').focus();$('logState').textContent='Long-press the box and tap Paste.';return}insertPaste(t)};
+
+// Photo of a meal: send it to Claude, then paste the list back
+const PHOTO_Q='Here is a photo of what I am eating. List each food on its own line in exactly this form: food, calories, grams of protein. For example:\n2 eggs, 140, 12\nUse the portions you can see. No other text.';
+function shrink(file){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b||file),'image/jpeg',.85)};img.onerror=()=>{URL.revokeObjectURL(u);res(file)};img.src=u})}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+$('photoBtn').onclick=()=>$('photoIn').click();
+$('photoIn').onchange=async e=>{const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
+  const done=()=>{$('logState').textContent='In Claude: send, copy the list, then tap Paste here.'};
+  try{const blob=await shrink(file);
+    if(NATIVE){const w=await CAP.nativePromise('Filesystem','writeFile',{path:'seventy-meal.jpg',data:await b64(blob),directory:'CACHE'});
+      await CAP.nativePromise('Share','share',{text:PHOTO_Q,files:[w.uri],dialogTitle:'Send to Claude'});done();return}
+    const f=new File([blob],'meal.jpg',{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:PHOTO_Q});done();return}
+    throw new Error('no share')}
+  catch(err){const msg=String(err&&(err.message||err.name)||'');if(/abort|cancel/i.test(msg))return;
+    $('logState').innerHTML=`<a href="${esc('https://claude.ai/new?q='+safeQ(PHOTO_Q))}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Open Claude</a>, tap + to add the photo, send, copy the list, then tap Paste here.`}};
+
+// Barcode: scan, then look up calories and protein (remembered after the first time)
+function offRow(code,p){const n=p.nutriments||{},sq=+p.serving_quantity||0;
+  let c=+n['energy-kcal_serving'],pr=+n['proteins_serving'],lbl=p.serving_size?String(p.serving_size).replace(/\s*\([^)]*\)/g,'').trim():'';
+  if(!(c>0)&&sq>0&&+n['energy-kcal_100g']>0){c=+n['energy-kcal_100g']*sq/100;pr=+n['proteins_100g']*sq/100}
+  if(!(c>0)&&+n['energy-kcal_100g']>0){c=+n['energy-kcal_100g'];pr=+n['proteins_100g'];lbl='100 g'}
+  if(!(c>0))return null;
+  const nm=[p.brands&&String(p.brands).split(',')[0].trim(),p.product_name].filter(Boolean).join(' ').trim()||'Scanned food';
+  return{n:(nm+(lbl?' ('+lbl+')':'')).slice(0,80),c:Math.round(c),...(pr>=0?{p:Math.round(pr)}:{})}}
+async function lookupCode(code){code=String(code||'').replace(/\D/g,'');if(code.length<6){toast('That barcode didn’t read. Try again.');return}
+  const codes=S.settings.codes=S.settings.codes&&typeof S.settings.codes==='object'?S.settings.codes:{};
+  let x=codes[code];
+  if(!x){$('logState').textContent='Looking it up…';
+    try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
+      const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,brands,nutriments,serving_size,serving_quantity',{signal:ctl.signal});clearTimeout(tm);
+      const j=await r.json();if(j&&j.status===1&&j.product)x=offRow(code,j.product)}catch(e){}
+    $('logState').textContent='';
+    if(!x){openEd('new',{n:''});$('edNote').textContent='Not found. Type it in from the label.';return}
+    codes[code]=x;save()}
+  openEd('multi',[{seg:'Barcode '+code,n:x.n,c:x.c,p:x.p,src:'scan',alts:[]}])}
+let scanStream=null,scanTimer=0;
+function scanClose(){clearInterval(scanTimer);if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$('scanBox').hidden=true}
+async function webScan(){$('scanBox').hidden=false;$('scanNum').value='';$('scanV').hidden=true;
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices){$('scanNote').textContent='Type the numbers under the barcode.';return}
+  try{const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e']});
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('scanV');v.srcObject=scanStream;v.hidden=false;await v.play();
+    $('scanNote').textContent='Point the camera at the barcode.';
+    scanTimer=setInterval(async()=>{try{const b=await det.detect(v);if(b&&b[0]){const c=b[0].rawValue;scanClose();lookupCode(c)}}catch(e){}},350)}
+  catch(e){$('scanNote').textContent='Camera not available. Type the numbers under the barcode.'}}
+$('scanBtn').onclick=async()=>{
+  if(!NATIVE){webScan();return}
+  try{const a=await CAP.nativePromise('BarcodeScanner','isGoogleBarcodeScannerModuleAvailable');
+    if(a&&a.available===false){CAP.nativePromise('BarcodeScanner','installGoogleBarcodeScannerModule').catch(()=>{});toast('Getting the scanner ready. Try again in a minute.');return}
+    const r=await CAP.nativePromise('BarcodeScanner','scan',{formats:['EAN_13','EAN_8','UPC_A','UPC_E']});const b=r&&r.barcodes&&r.barcodes[0];
+    if(b)lookupCode(b.rawValue||b.displayValue)}
+  catch(e){if(!/cancel/i.test(String(e&&e.message||e)))webScan()}};
+$('scanX').onclick=scanClose;
+$('scanGo').onclick=()=>{const c=$('scanNum').value;scanClose();lookupCode(c)};
+
+// Home screen shortcuts and the widget's water button (Android app)
+function doAction(a){
+  if(a==='log'){document.querySelector('nav [data-v="today"]').click();setTimeout(()=>{const el=$('logIn');el.scrollIntoView({block:'center'});el.focus()},120)}
+  else if(a==='water'){document.querySelector('nav [data-v="today"]').click();$('wQuick').click();toast('Glass of water added')}
+  else if(a==='weight'){document.querySelector('nav [data-v="progress"]').click();setTimeout(()=>{const el=$('wVal');el.scrollIntoView({block:'center'});el.focus()},120)}}
+if(NATIVE){const take=()=>CAP.nativePromise('SeventyWidget','takeAction').then(r=>{if(r&&r.action)doAction(r.action)}).catch(()=>{});
+  setTimeout(take,500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(take,150)});document.addEventListener('resume',()=>setTimeout(take,150))}
+
+const renderToday0=renderToday;renderToday=function(){renderToday0();renderEasy()};
+window.__easyReady=true;render();
 
 if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
