@@ -157,6 +157,7 @@ section.view.on{display:block;animation:vin .2s ease}@keyframes vin{from{opacity
   <div class="test" id="testBox"></div>
   <div class="warn" id="todayWarn"></div>
   <div class="card" id="sunBox" hidden></div>
+  <div class="small" id="focusLine" hidden style="margin:-4px 2px 12px"></div>
   <div class="card ringrow">
     <div class="ring"><svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="17" fill="none" stroke="var(--grey)" stroke-width="5"/><circle id="ringArc" cx="21" cy="21" r="17" fill="none" stroke="var(--berry)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><div><b id="left">2000</b><span class="small" id="leftLbl">left</span></div></div>
     <div class="mini">
@@ -339,6 +340,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
       <div class="remrow"><label class="sw"><input type="checkbox" data-rem="w"> Morning weigh-in</label><input class="in" type="time" data-remt="w" aria-label="Weigh-in reminder time"></div>
       <div class="remrow"><label class="sw"><input type="checkbox" data-rem="l"> Log lunch</label><input class="in" type="time" data-remt="l" aria-label="Lunch reminder time"></div>
       <div class="remrow"><label class="sw"><input type="checkbox" data-rem="d"> Log dinner</label><input class="in" type="time" data-remt="d" aria-label="Dinner reminder time"></div>
+      <div class="remrow"><label class="sw"><input type="checkbox" data-rem="wk"> Weekly review (Sundays)</label><input class="in" type="time" data-remt="wk" aria-label="Weekly review reminder time"></div>
       <div class="remrow"><label class="sw"><input type="checkbox" data-rem="q"> Missing calories</label><input class="in" type="time" data-remt="q" aria-label="Missing calories reminder time"></div>
       <div class="small" id="remNote" style="margin-top:6px"></div>
       <button class="chipbtn" id="remAllow" type="button" hidden style="margin-top:8px">Allow notifications</button>
@@ -939,24 +941,9 @@ document.addEventListener('click',e=>{const t=e.target,y=(S.days[prevKey()]||{})
   const w=t.closest('[data-water]');if(w){const d=day(today);d.water=Math.max(0,(d.water||0)+ +w.dataset.water);save();renderToday();const q=$('wQuick');q.classList.remove('pop');void q.offsetWidth;if(+w.dataset.water>0){q.classList.add('pop');buzz();const ls=$('logState');ls.innerHTML='Glass added · <button class="linkbtn" data-water="-1" style="min-height:32px">Undo</button>';clearTimeout(window.__wt);window.__wt=setTimeout(()=>{if(ls.querySelector('[data-water]'))ls.textContent=''},5000)}else $('logState').textContent='';return}
   if(t.closest('#sunX')){S.settings.sunSeen=today;save();renderToday();return}});
 
-function weekPrompt(){const st=S.settings,lines=[];
-  for(let i=7;i>=1;i--){const d=parse(today);d.setDate(d.getDate()-i);const k=key(d),x=S.days[k]||{},f=(x.foods||[]).slice().sort((a,b)=>sk(a.tm)-sk(b.tm));
-    const lab=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-    lines.push(f.length?`${lab}: ${fmt(eaten(k))} cal, ${fmt(protIn(k))} g protein, ${x.water||0} glasses water, ${fmt(x.steps||0)} steps. Foods: `+f.map(y=>`${y.n} (${y.c}${y.when?', '+y.when.toLowerCase():', '+t12(y.tm)})`).join('; '):`${lab}: nothing logged`)}
-  const wl=wlist().slice(-3).map(x=>`${x.d}: ${x.w} lbs`).join(', ');
-  return ME()+`\n\nMy last 7 days (target ${st.target} cal, protein goal ${st.protein} g, water goal ${st.waterGoal} glasses, step goal ${st.stepGoal}, night bank ${st.nightBank} cal):\n`+lines.join('\n')+`\nRecent weigh-ins: ${wl||'none'}.\n\nPlease analyze my week like a supportive dietitian. Tell me: 1) what went well, 2) the 2 or 3 patterns that are holding me back (for example night eating, low protein, skipped meals, low water), 3) 3 specific, easy changes for next week using foods I eat, and 4) one simple goal to focus on. Keep it short and kind, plain text.`}
 const safeQ=t=>{try{return encodeURIComponent(t)}catch(e){return encodeURIComponent(String(t).replace(/[\uD800-\uDFFF]/g,''))}};
 const weekLink=()=>'https://claude.ai/new?q='+safeQ(weekPrompt());
 document.addEventListener('click',e=>{const b=e.target.closest('[data-wkcopy]');if(!b)return;const n=b.parentElement.querySelector('[data-wknote]');copyText(weekPrompt()).then(()=>{n.textContent='Copied. Paste it into Claude.'},()=>{n.textContent='Could not copy.'})});
-function weekStats(){const ks=[];for(let i=1;i<=7;i++){const d=parse(today);d.setDate(d.getDate()-i);ks.push(key(d))}
-  const logged=ks.filter(k=>S.days[k]&&S.days[k].foods&&S.days[k].foods.length);
-  const avg=f=>logged.length?logged.reduce((a,k)=>a+f(k),0)/logged.length:null;
-  const wl=wlist(),lastW=wl.length?wl[wl.length-1]:null,cut=ks[6];
-  const before=wl.filter(x=>x.d<=cut).pop()||(wl.length>1?wl[0]:null);
-  const chg=lastW&&before&&lastW.d!==before.d?lastW.w-before.w:null;
-  const steps=ks.map(k=>(S.days[k]||{}).steps||0).filter(x=>x>0);
-  let best=null;ks.forEach(k=>{const v=(S.days[k]||{}).steps||0;if(v>0&&(!best||v>best.v))best={k,v}});
-  return{n:logged.length,cal:avg(eaten),prot:avg(protIn),steps:steps.length?steps.reduce((a,b)=>a+b,0)/steps.length:null,chg,water:avg(k=>(S.days[k]||{}).water||0),best}}
 function weekHTML(w,title){const c=(v,u)=>v==null?'–':fmt(v)+(u||'');
   return `<h3 style="font-size:18px">${title}</h3><div class="stats" style="margin:10px 0 0">
   <div class="stat"><b>${c(w.cal)}</b><span>avg calories</span></div><div class="stat"><b>${c(w.prot,' g')}</b><span>avg protein</span></div>
@@ -982,7 +969,7 @@ document.addEventListener('click',e=>{const m=e.target.closest('[data-mdel]');if
 
 function celebrate(){toast('You hit your steps goal! 🎉');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cs=['#F78D7D','#FFCCBB','#947481','#9BB9C3','#CB9897'],box=document.createElement('div');box.className='confetti';for(let i=0;i<28;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=cs[i%cs.length];p.style.animationDelay=Math.random()*.3+'s';p.style.transform='rotate('+Math.random()*360+'deg)';box.appendChild(p)}document.body.appendChild(box);setTimeout(()=>box.remove(),2200)}catch(e){}}
 function toast(m){const t=$('toast');if(!t)return;buzz();t.textContent=m;t.classList.add('on');clearTimeout(window.__tt);window.__tt=setTimeout(()=>t.classList.remove('on'),1800)}
-const buzz=()=>{try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}};
+const buzz=()=>{try{const u=navigator.userActivation;if(navigator.vibrate&&(!u||u.hasBeenActive))navigator.vibrate(12)}catch(e){}};
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('button,a.btn,a.chipbtn,.idea,label.photo,summary');if(!b||b.disabled)return;b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),140)},{passive:true});
 document.addEventListener('touchstart',()=>{},{passive:true});
 const AIQ=['More dinner ideas','An easy recipe','A sweet treat under 150','High-protein snacks','What can I make with eggs?'];
@@ -1077,7 +1064,8 @@ if(NATIVE){
   const REM=[{k:'w',t:'07:30',title:'Time to weigh in',body:'Step on the scale after the first feed, then log it in Seventy.'},
     {k:'l',t:'13:30',title:'What did you have for lunch?',body:'Take 10 seconds to log it in Seventy.'},
     {k:'d',t:'19:30',title:'Log your dinner',body:'Add dinner now so tonight’s night bank is right.'},
-    {k:'q',t:'20:30',title:'Fill in your calories',body:'Some foods are still missing calories. Tap to fill them in.'}];
+    {k:'q',t:'20:30',title:'Fill in your calories',body:'Some foods are still missing calories. Tap to fill them in.'},
+    {k:'wk',t:'18:00',title:'Your week is ready',body:'Open Seventy and tap Ask Claude for your weekly habit review.'}];
   const remCfg=()=>{const st=S.settings;const r=st.rem=st.rem&&typeof st.rem==='object'&&!Array.isArray(st.rem)?st.rem:{};
     REM.forEach(x=>{const v=r[x.k]=r[x.k]&&typeof r[x.k]==='object'?r[x.k]:{};v.on=v.on!==false;if(!/^\d{2}:\d{2}$/.test(v.t||''))v.t=x.t});return r};
   const mins=f=>sk(f.tm);
@@ -1098,7 +1086,7 @@ if(NATIVE){
   async function remSchedule(force){if(remBusy)return;remBusy=true;
     try{const r=remCfg(),now=new Date(),list=[];
       if(remPerm==='granted')for(let i=0;i<7;i++)REM.forEach((x,j)=>{const v=r[x.k];if(!v.on)return;const[H,M]=v.t.split(':').map(Number);
-        const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,H,M,0,0);if(at-now<60e3)return;if(x.k==='q'&&(i>0||!missList().length))return;if(i===0&&doneToday(x.k))return;
+        const at=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,H,M,0,0);if(at-now<60e3)return;if(x.k==='q'&&(i>0||!missList().length))return;if(x.k==='wk'&&(at.getDay()!==0||(i===0&&!reviewOn())))return;if(i===0&&doneToday(x.k))return;
         list.push({id:7000+i*10+j,title:x.title,body:x.body,schedule:{at:at.toISOString(),allowWhileIdle:true},smallIcon:'ic_stat_seventy',iconColor:'#947481',isExactNotification:false})});
       const sig=JSON.stringify(list.map(n=>[n.id,n.schedule.at]));
       if(!force&&sig===remSig)return;
@@ -1208,8 +1196,7 @@ $('logBtn').onclick=()=>{
 // − and +
 const stepUp=m=>m<1?Math.min(1,m+.25):m+1;
 const stepDn=m=>m>1?Math.max(1,m-1):m>.25?m-.25:m;
-const MULT=/^(\d+(?:\.\d+)?|½|¼|¾)\s×\s(.+)$/;
-const mOf=n=>{const x=String(n).match(MULT);if(!x)return[1,String(n)];const q={'½':.5,'¼':.25,'¾':.75}[x[1]]??+x[1];return[q,x[2]]};
+function mOf(n){const x=String(n).match(/^(\d+(?:\.\d+)?|½|¼|¾)\s×\s(.+)$/);if(!x)return[1,String(n)];const q={'½':.5,'¼':.25,'¾':.75}[x[1]]??+x[1];return[q,x[2]]}
 function stepFood(f,up){const[m,base]=mOf(f.n),nm=up?stepUp(m):stepDn(m);if(nm===m)return false;
   const r=nm/m;f.n=(mlabel(nm)+base).slice(0,80);f.c=Math.round((+f.c||0)*r);if(f.p!=null&&f.p!=='')f.p=Math.round(+f.p*r);return true}
 document.addEventListener('click',e=>{const t=e.target;
@@ -1335,6 +1322,66 @@ function doAction(a){
   else if(a==='weight'){document.querySelector('nav [data-v="progress"]').click();setTimeout(()=>{const el=$('wVal');el.scrollIntoView({block:'center'});el.focus()},120)}}
 if(NATIVE){const take=()=>CAP.nativePromise('SeventyWidget','takeAction').then(r=>{if(r&&r.action)doAction(r.action)}).catch(()=>{});
   setTimeout(take,500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(take,150)});document.addEventListener('resume',()=>setTimeout(take,150))}
+
+
+// ===== Weekly habit review =====
+// The review covers the week that ended on Saturday. It shows Sunday to Tuesday until it's sent to Claude.
+function reviewEnd(){const d=parse(today),o=(d.getDay()+1)%7||7;d.setDate(d.getDate()-o);return key(d)}
+function reviewOn(){return [0,1,2].includes(parse(today).getDay())&&S.settings.wkDone!==reviewEnd()}
+function weekKeys(end){const out=[];for(let i=0;i<7;i++){const d=parse(end);d.setDate(d.getDate()-i);out.push(key(d))}return out}
+function isNightF(f){return f.when?f.when==='Night':nightFood(+String(f.tm||'12').split(':')[0])}
+function habits(keys){const st=S.settings,L=keys.filter(k=>S.days[k]&&(S.days[k].foods||[]).length),n=L.length,avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const cal=L.map(eaten),prot=L.map(protIn),night=L.map(k=>S.days[k].foods.filter(isNightF).reduce((a,f)=>a+(+f.c||0),0));
+  const first=L.map(k=>Math.min(...S.days[k].foods.map(f=>sk(f.tm)))),last=L.map(k=>Math.max(...S.days[k].foods.map(f=>sk(f.tm))));
+  const tm=m=>m==null?'–':t12(pad(Math.floor(m/60)%24)+':'+pad(Math.round(m%60)));
+  const cnt=new Map();L.forEach(k=>S.days[k].foods.forEach(f=>{if(f.q)return;const nm=mOf(f.n)[1];cnt.set(nm,(cnt.get(nm)||0)+1)}));
+  const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>`${k} (${v}×)`).join(', ');
+  const over=cal.filter(c=>c>st.target);
+  return{n,cal:avg(cal),prot:avg(prot),night:avg(night),
+    lines:[`Logged food on ${n} of 7 days.`,
+      n?`Calories: average ${fmt(avg(cal))}; at or under target on ${cal.filter(c=>c<=st.target).length} days, over on ${over.length}${over.length?` (by ${fmt(avg(over.map(c=>c-st.target)))} on average)`:''}.`:'',
+      n?`Protein: average ${fmt(avg(prot))} g; goal met on ${prot.filter(p=>p>=st.protein).length} days.`:'',
+      n?`Night eating (8pm to 4am): average ${fmt(avg(night))} cal; over the night bank on ${night.filter(x=>x>st.nightBank).length} days.`:'',
+      n?`Breakfast logged on ${L.filter(k=>S.days[k].foods.some(f=>mealOf(f)==='Breakfast')).length} days. First food usually around ${tm(avg(first))}, last food around ${tm(avg(last))}.`:'',
+      `Water goal met on ${keys.filter(k=>((S.days[k]||{}).water||0)>=st.waterGoal).length} days; step goal met on ${keys.filter(k=>((S.days[k]||{}).steps||0)>=st.stepGoal).length} days.`,
+      top?`Most eaten: ${top}.`:'',
+      (()=>{const q=keys.reduce((a,k)=>a+((S.days[k]||{}).foods||[]).filter(f=>f.q).length,0);return q?`${q} foods still have no calories.`:''})()].filter(Boolean)}}
+function weekPrompt(end){const st=S.settings;end=end||(reviewOn()?reviewEnd():prevKey());const keys=weekKeys(end).reverse(),lines=[];
+  keys.forEach(k=>{const d=parse(k),x=S.days[k]||{},f=(x.foods||[]).slice().sort((a,b)=>sk(a.tm)-sk(b.tm));
+    const lab=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+    lines.push(f.length?`${lab}: ${fmt(eaten(k))} cal, ${fmt(protIn(k))} g protein, ${x.water||0} glasses water, ${fmt(x.steps||0)} steps. Foods: `+f.map(y=>`${y.n} (${y.q?'?':y.c}${y.when?', '+y.when.toLowerCase():', '+t12(y.tm)})`).join('; '):`${lab}: nothing logged`)});
+  const h=habits(keys),pe=(()=>{const d=parse(end);d.setDate(d.getDate()-7);return key(d)})(),ph=habits(weekKeys(pe));
+  const wl=wlist(),wIn=wl.filter(x=>x.d>=keys[0]&&x.d<=end),wch=wIn.length>1?(wIn[wIn.length-1].w-wIn[0].w):null;
+  const cmp=ph.n?`Week before: average ${fmt(ph.cal)} cal, ${fmt(ph.prot)} g protein, ${fmt(ph.night)} cal at night, logged ${ph.n} of 7 days.`:'No data for the week before.';
+  const fo=st.focus&&st.focus.t?`Last week's focus was: "${st.focus.t}". Tell me how I did on it.`:'';
+  return ME()+`\n\nWeekly review for ${parse(keys[0]).toLocaleDateString(undefined,{month:'short',day:'numeric'})} to ${parse(end).toLocaleDateString(undefined,{month:'short',day:'numeric'})}. Targets: ${st.target} cal, ${st.protein} g protein, ${st.waterGoal} glasses water, ${fmt(st.stepGoal)} steps, night bank ${st.nightBank} cal.\n\nMy habits this week:\n`+h.lines.join('\n')+`\n${cmp}\nWeight: ${wch==null?(wl.length?'latest '+wl[wl.length-1].w+' lbs':'no weigh-ins'):(wch>0?'+':'')+wch.toFixed(1)+' lbs this week (now '+wIn[wIn.length-1].w+')'}.\n${fo}\n\nDay by day:\n`+lines.join('\n')+
+  `\n\nPlease review my habits like a supportive dietitian. Tell me: 1) what went well, 2) the 2 or 3 habits holding me back, with the numbers that show it, 3) what changed compared with the week before, 4) 3 specific, easy changes for next week using foods I eat. Keep it short and kind, plain text. End with one line that starts with "Focus:" and gives one simple goal for next week in under 12 words.`}
+function weekStats(endK){const ks=weekKeys(endK||prevKey());
+  const logged=ks.filter(k=>S.days[k]&&S.days[k].foods&&S.days[k].foods.length);
+  const avg=f=>logged.length?logged.reduce((a,k)=>a+f(k),0)/logged.length:null;
+  const wl=wlist(),lastW=wl.filter(x=>x.d<=ks[0]).pop()||null,cut=ks[6];
+  const before=wl.filter(x=>x.d<=cut).pop()||(wl.length>1?wl[0]:null);
+  const chg=lastW&&before&&lastW.d!==before.d?lastW.w-before.w:null;
+  const steps=ks.map(k=>(S.days[k]||{}).steps||0).filter(x=>x>0);
+  let best=null;ks.forEach(k=>{const v=(S.days[k]||{}).steps||0;if(v>0&&(!best||v>best.v))best={k,v}});
+  return{n:logged.length,cal:avg(eaten),prot:avg(protIn),steps:steps.length?steps.reduce((a,b)=>a+b,0)/steps.length:null,chg,water:avg(k=>(S.days[k]||{}).water||0),best}}
+function focusHTML(){return `<div class="row" style="margin-top:8px;gap:8px"><button class="chipbtn" type="button" data-focuspaste>Paste focus</button><span class="small" data-focusnote></span></div><div data-focusform hidden style="margin-top:8px"><input class="in" data-focusin placeholder="This week's focus" maxlength="120"><button class="chipbtn pri" type="button" data-focussave style="margin-top:6px">Save focus</button></div>`}
+function renderWeek(){const st=S.settings,sb=$('sunBox'),fl=$('focusLine');
+  const on=reviewOn(),w=on?weekStats(reviewEnd()):null;
+  sb.hidden=!(on&&w.n>0);
+  if(!sb.hidden)sb.innerHTML=`<div class="row"><span class="sp"></span><button class="ico" id="sunX" aria-label="Close" style="margin:-10px -10px 0 0">✕</button></div>`+weekHTML(w,'Your week')+focusHTML();
+  const wc=$('weekCard');if(wc&&!wc.querySelector('[data-focuspaste]'))wc.insertAdjacentHTML('beforeend',focusHTML());
+  fl.hidden=!(st.focus&&st.focus.t);if(!fl.hidden)fl.innerHTML=`This week: <b>${esc(st.focus.t)}</b>`}
+function saveFocus(t){t=String(t||'').replace(/^\s*focus\s*:\s*/i,'').replace(/\*\*/g,'').trim().slice(0,120);if(!t)return false;
+  S.settings.focus={t,wk:reviewEnd()};S.settings.wkDone=reviewEnd();save();render();toast('Focus saved');return true}
+document.addEventListener('click',async e=>{const t=e.target;
+  if(t.closest('#sunBox a.cl')){S.settings.wkDone=reviewEnd();save();setTimeout(render,400);return}
+  if(t.closest('#sunX')){S.settings.wkDone=reviewEnd();save();setTimeout(render,0);return}
+  const fp=t.closest('[data-focuspaste]');if(fp){const box=fp.closest('.card');let c='';try{c=await navigator.clipboard.readText()}catch(err){}
+    const m=String(c||'').match(/focus\s*:\s*(.+)/i);if(m&&saveFocus(m[1]))return;
+    const f=box.querySelector('[data-focusform]');f.hidden=false;const inp=f.querySelector('[data-focusin]');inp.focus();box.querySelector('[data-focusnote]').textContent='Type or paste the Focus line from Claude.';return}
+  const fs=t.closest('[data-focussave]');if(fs){const inp=fs.closest('.card').querySelector('[data-focusin]');if(!saveFocus(inp.value))inp.focus();return}});
+const renderExtras0=renderExtras;renderExtras=function(){renderExtras0();renderWeek()};
 
 const renderToday0=renderToday;renderToday=function(){renderToday0();renderEasy()};
 window.__easyReady=true;render();
