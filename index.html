@@ -216,6 +216,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .pvr small{color:var(--mute)}.pvr.ok span{color:var(--ink)}.pvr.chk span,.pvr.q span{color:var(--mute)}.pvr.q b{color:#F78D7D}
 .xtools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.xtools .chipbtn{min-height:36px;padding:4px 12px;font-size:13px}
 #ymeal:empty{display:none}#ymeal{margin-top:8px}#ymeal .chipbtn{min-height:36px;font-size:13px}
+#wMinus.wminus{border-color:#9BB9C3;color:#6B4F5E;min-width:44px;padding:0 14px;font-size:24px;font-weight:700;line-height:1}#wMinus[hidden]{display:none}
 #usualWrap[hidden],#nightBox[hidden],#comboBox[hidden],#scanBox[hidden]{display:none}
 .nightc .nb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 .nightc .nb button{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:6px;min-height:76px;border:1px solid var(--line);border-radius:16px;background:var(--peach);color:#2a1d1a;padding:12px;font-size:16px;text-align:left}
@@ -240,6 +241,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
     <div class="tools">
       <button class="btn" id="logBtn">Add</button>
       <button class="btn ghost" id="wQuick" data-water="1" type="button" aria-label="Add a glass of water"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M13 3C13 3 5 11.6 5 16.5a8 8 0 0 0 16 0C21 11.6 13 3 13 3z" fill="#9BB9C3"/><ellipse cx="9.6" cy="16.6" rx="1.8" ry="3" fill="#fff" opacity=".7"/><circle cx="21.5" cy="7" r="5.5" fill="#F78D7D"/><path d="M21.5 4.6v4.8M19.1 7h4.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span id="wQuickN">0/8</span></button>
+      <button class="btn ghost wminus" id="wMinus" data-water="-1" type="button" aria-label="Remove a glass of water" hidden>−</button>
       <span class="small" id="logState"></span>
     </div>
     <div class="xtools"><button class="chipbtn" type="button" id="scanBtn">Scan barcode</button><button class="chipbtn" type="button" id="photoBtn">Photo</button><button class="chipbtn" type="button" id="pasteBtn">Paste</button></div>
@@ -938,7 +940,7 @@ $('yBtn').onclick=()=>{const el=$('yList');el.hidden=!el.hidden;$('yBtn').textCo
 document.addEventListener('click',e=>{const t=e.target,y=(S.days[prevKey()]||{}).foods||[];
   const a=t.closest('[data-yi]');if(a){addCopy(y[+a.dataset.yi]);save();render();a.querySelector('b').textContent='Added';return}
   if(t.closest('[data-yall]')){y.forEach(addCopy);toast('Added yesterday\'s '+y.length+' foods');save();$('yList').hidden=true;$('yBtn').textContent='Repeat from yesterday';render();$('logState').textContent='Added '+y.length+' items.';return}
-  const w=t.closest('[data-water]');if(w){const d=day(today);d.water=Math.max(0,(d.water||0)+ +w.dataset.water);save();renderToday();const q=$('wQuick');q.classList.remove('pop');void q.offsetWidth;if(+w.dataset.water>0){q.classList.add('pop');buzz();const ls=$('logState');ls.innerHTML='Glass added · <button class="linkbtn" data-water="-1" style="min-height:32px">Undo</button>';clearTimeout(window.__wt);window.__wt=setTimeout(()=>{if(ls.querySelector('[data-water]'))ls.textContent=''},5000)}else $('logState').textContent='';return}
+  const w=t.closest('[data-water]');if(w){const d=day(today);d.water=Math.max(0,(d.water||0)+ +w.dataset.water);save();renderToday();const q=$('wQuick');q.classList.remove('pop');void q.offsetWidth;if(+w.dataset.water>0){q.classList.add('pop');buzz();const ls=$('logState');ls.innerHTML='Glass added · <button class="linkbtn" data-water="-1" style="min-height:32px">Undo</button>';clearTimeout(window.__wt);window.__wt=setTimeout(()=>{if(ls.querySelector('[data-water]'))ls.textContent=''},5000)}else{$('logState').textContent='';buzz();toast('Glass removed')}return}
   if(t.closest('#sunX')){S.settings.sunSeen=today;save();renderToday();return}});
 
 const safeQ=t=>{try{return encodeURIComponent(t)}catch(e){return encodeURIComponent(String(t).replace(/[\uD800-\uDFFF]/g,''))}};
@@ -1162,7 +1164,7 @@ function renderMiss(){const ms=missList(),el=$('missBox');el.hidden=!ms.length;i
   const lab=k=>k===today?'Today':k===prevKey()?'Yesterday':new Date(parse(k)).toLocaleDateString(undefined,{weekday:'long'});
   el.innerHTML=`<div style="flex-basis:100%"><b>${ms.length===1?'1 food needs':ms.length+' foods need'} calories</b></div>`+ms.slice(0,6).map(x=>`<div class="mrow"><span>${esc(x.f.n)}<small>${lab(x.k)} · <a href="${esc(askLink(x.f.n))}" target="_blank" rel="noopener" style="color:inherit">Ask Claude</a></small></span><input class="in" type="number" inputmode="numeric" placeholder="cal" data-mq="${x.k}|${x.j}" aria-label="Calories for ${esc(x.f.n)}"></div>`).join('')+`<button class="chipbtn pri" type="button" id="missSave" style="margin-top:8px">Save</button>`}
 
-function renderEasy(){if(!window.__easyReady)return;for(const f of [renderUsual,renderYMeal,renderCombo,renderMiss,renderPv])try{f()}catch(e){console.error(e)}}
+function renderEasy(){try{$('wMinus').hidden=!(day(today).water>0)}catch(e){}if(!window.__easyReady)return;for(const f of [renderUsual,renderYMeal,renderCombo,renderMiss,renderPv])try{f()}catch(e){console.error(e)}}
 
 // Is this match clear enough to add without the check step?
 const UNITW=/\b(slices?|cups?|pieces?|tbsp|tsp|oz|bowls?|glass(?:es)?|servings?|portions?|small|medium|large|pouch(?:es)?|cans?|sticks?|bars?)\b/g;
