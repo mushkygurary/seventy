@@ -1182,8 +1182,7 @@ function renderPv(){const el=$('pv'),txt=$('logIn').value.trim();if(!txt){el.hid
   if(!rows.length){el.hidden=true;return}
   el.hidden=false;
   el.innerHTML=rows.map(r=>r.miss?`<div class="pvr q"><span>? ${esc(r.seg)}</span><b>?</b></div>`:
-    `<div class="pvr ${isSure(r)?'ok':'chk'}"><span>${isSure(r)?'✓':'•'} ${esc(rowName(r))}${r.p!=null?`<small> · ${esc(r.p)} g</small>`:''}</span><b>${fmt(r.c)}</b></div>`).join('')+
-    (rows.every(isSure)?'':`<div class="small" style="margin-top:2px">Add lets you check the • and ? lines first.</div>`)}
+    `<div class="pvr ${isSure(r)?'ok':'chk'}"><span>${isSure(r)?'✓':'•'} ${esc(rowName(r))}${r.p!=null?`<small> · ${esc(r.p)} g</small>`:''}</span><b>${fmt(r.c)}</b></div>`).join('')}
 $('logIn').addEventListener('input',()=>{clearTimeout(pvT);pvT=setTimeout(renderPv,180)});
 
 function addRows(rows){const objs=pushFoods(rows.map(r=>({n:rowName(r),c:r.c,p:r.p})));
