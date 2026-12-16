@@ -745,12 +745,12 @@ function search(q,n){q=normS(q).trim();if(q.length<2)return[];const w=q.split(/\
   const pl=q.split(/\s+/).filter(x=>x.length>3&&x.endsWith('s')&&!x.endsWith('ss')),qq=w.join(' '),qdig=/\d/.test(qq),multi=nm=>/(^|[\s(])(1½|1\.5|[2-9]|1[0-9])(\b|\s)/.test(nm)&&!/\(1[ )]|\(1\)/.test(nm);const sc=([a,i])=>{const t=normS(a[0]).replace(/\s+/g,' ').trim();const base=normS(String(a[0]).replace(/\([^)]*\)/g,'')).replace(/\s+/g,' ').trim();const plu=pl.length&&pl.every(x=>new RegExp('\\b'+x+'\\b').test(t));return (!qdig&&multi(a[0])&&!plu?2500:0)+(plu?-50:0)+(t===qq||t.replace(/s\b/g,'')===qq||base===qq||base.replace(/s\b/g,'')===qq?0:t.startsWith(qq)?1:new RegExp('^\\W*'+w[0].replace(/[^a-z0-9]/g,'')).test(t)?2:4)*1000+(a[3]==='yours'?0:a[3]==='fav'?100:a[3]==='idea'?700:300)+Math.min(t.length,200)+i*0.001};
   return hits.sort((x,y)=>sc(x)-sc(y)).map(x=>x[0]).slice(0,n||6)}
 const QW={half:.5,'½':.5,'¼':.25,'¾':.75,quarter:.25,a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,double:2};
+const lkey=seg=>{const a=amount(seg);return normS(a?a.rest:seg).trim()};
 function amount(seg){const m=seg.trim().match(/^(\d+(?:\.\d+)?|\d+\/\d+|½|¼|¾|half|quarter|a|an|one|two|three|four|five|six|double)\s+(?:of\s+)?(.+)$/i);if(!m)return null;
   let q=m[1].toLowerCase();q=q.includes('/')?(+q.split('/')[0])/(+q.split('/')[1]):(QW[q]??+q);return q>0&&q<=20?{q,rest:m[2]}:null}
 function matchSeg(seg){
   const t=seg.match(/^(.+?)\s+(\d{2,4})\s*(?:cal|cals|calories|kcal)?(?:\s+(\d{1,3})\s*(?:g|gr|grams?)\s*(?:protein|prot|p)?)?$/i);if(t&&+t[2]>=20){const n=t[1].trim(),c=+t[2];return{seg,n,c,p:t[3]!=null?+t[3]:guessP(n,c),src:'typed',alts:[]}}
-  const L=S.settings.learn[normS(seg).trim()];
-  const a0=L?null:amount(seg);if(a0&&a0.q!==1){let al=search(a0.rest,8);const exact=x=>/\(1[ )]|\(1\)/.test(x[0])||normS(x[0]).trim()===normS(a0.rest).trim();const st=x=>normS(String(x).replace(/\([^)]*\)/g,'')).trim().split(/\s+/).map(stem).join(' ');const s2=x=>normS(String(x).replace(/\([^)]*\)/g,'')).trim().split(/\s+/).map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ');const same=x=>st(x[0])===st(a0.rest)||s2(x[0])===s2(a0.rest);let one=al.findIndex(x=>same(x)&&/\(1[ )]|\(1\)/.test(x[0]));if(one<0)one=al.findIndex(x=>same(x)&&!/\d/.test(x[0]));if(one<0)one=al.findIndex(same);if(one<0)one=al.findIndex(exact);if(one<0)one=al.findIndex(x=>!/\d/.test(x[0]));if(one>0)al=[al[one],...al.filter((_,i)=>i!==one)];al=al.slice(0,6);if(al.length)return{seg,n:al[0][0],c:Math.round(al[0][1]*a0.q),p:al[0][2]==null?undefined:Math.round(al[0][2]*a0.q),alts:al,mult:a0.q}}
+  const a0=amount(seg),L=S.settings.learn[lkey(seg)]||S.settings.learn[normS(seg).trim()];if(a0&&a0.q!==1){let al=search(a0.rest,8);const exact=x=>/\(1[ )]|\(1\)/.test(x[0])||normS(x[0]).trim()===normS(a0.rest).trim();const st=x=>normS(String(x).replace(/\([^)]*\)/g,'')).trim().split(/\s+/).map(stem).join(' ');const s2=x=>normS(String(x).replace(/\([^)]*\)/g,'')).trim().split(/\s+/).map(w=>w.length>3&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ');const same=x=>st(x[0])===st(a0.rest)||s2(x[0])===s2(a0.rest);let one=al.findIndex(x=>same(x)&&/\(1[ )]|\(1\)/.test(x[0]));if(one<0)one=al.findIndex(x=>same(x)&&!/\d/.test(x[0]));if(one<0)one=al.findIndex(same);if(one<0)one=al.findIndex(exact);if(one<0)one=al.findIndex(x=>!/\d/.test(x[0]));if(one>0)al=[al[one],...al.filter((_,i)=>i!==one)];if(L){const f=al.find(x=>x[0]===L)||[...histFoods().map(f=>[f.n,f.c,f.p]),...S.settings.favs.map(f=>[f.n,f.c,f.p]),...FOODS].find(x=>x[0]===L);if(f)al=[f,...al.filter(x=>x[0]!==L)]}al=al.slice(0,6);if(al.length)return{seg,n:al[0][0],c:Math.round(al[0][1]*a0.q),p:al[0][2]==null?undefined:Math.round(al[0][2]*a0.q),alts:al,mult:a0.q}}
   let alts=search(seg,6);
   if(L){const f=[...histFoods().map(f=>[f.n,f.c,f.p]),...S.settings.favs.map(f=>[f.n,f.c,f.p]),...FOODS].find(x=>x[0]===L);if(f)alts=[f,...alts.filter(a=>a[0]!==L)]}
   if(alts.length)return{seg,n:alts[0][0],c:alts[0][1],p:alts[0][2],alts,mult:1};
@@ -864,7 +864,7 @@ $('edSave').onclick=()=>{if(!ED)return;const{kind,key}=ED,num=id=>{const v=$(id)
   if(kind==='multi'){const rows=key,d=day(today),added=[];
     rows.forEach((r,i)=>{const v=$('edF').querySelector(`[data-rc="${i}"]`).value.trim();const name=r.miss?r.seg:mlabel(r.mult||1)+r.n;
       const pv=r.miss||r.p==null?undefined:(v!==''&&+r.c>0&&+v!==+r.c?Math.round(r.p*(+v)/(+r.c)):r.p);const o=foodObj(name,v===''?0:+v,pv,v==='');d.foods.push(o);added.push(o);
-      if(!r.miss&&r.src!=='typed')S.settings.learn[normS(r.seg).trim()]=r.n});
+      if(!r.miss&&r.src!=='typed')S.settings.learn[lkey(r.seg)]=r.n});
     const mn=$('mealName')&&!$('mealNameWrap').hidden?$('mealName').value.trim():'';
     if(mn)S.settings.meals.unshift({n:mn.slice(0,40),items:added.filter(o=>!o.q).map(o=>({n:o.n,c:o.c,...(o.p>=0?{p:o.p}:{})}))});
     save();closeEd();$('logIn').value='';saveDraft();render();renderSug();
@@ -1036,6 +1036,7 @@ const IDEAS=[
 ['Night feeds: bread and sweet',[['Ezekiel toast + 1 tbsp cream cheese','',130,6],['2 squares dark chocolate','',110,2],['Small cookie + ½ cup milk','',115,5],['1 rugelach','',110,2]]]];
 $('ideaList').innerHTML=IDEAS.map(([g,a])=>`<div class="card"><h3>${esc(g)}</h3>${a.map(([n,how,c,p])=>`<button class="idea" data-idea="${esc(n)}" data-cal="${c}" data-p="${p}"><span>${esc(n)}<small>${how?esc(how)+' · ':''}${p} g protein</small></span><b>${c}</b></button>`).join('')}</div>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(!b)return;addFood(b.dataset.idea,+b.dataset.cal,+b.dataset.p);b.classList.add('done');const x=b.querySelector('b');x.textContent='Added';setTimeout(()=>{x.textContent=b.dataset.cal;b.classList.remove('done')},1500)});
+try{const lr=S.settings.learn;for(const k of Object.keys(lr)){const a=amount(k);if(a){const r=normS(a.rest).trim();if(!(r in lr))lr[r]=lr[k];delete lr[k]}}save()}catch(e){}
 try{if(!S.settings.protFix){let ch=0;for(const k of Object.keys(S.days))for(const f of (S.days[k].foods||[])){if(f.q||f.p!=null)continue;const g=guessP(f.n,f.c);if(g!=null&&g>=0){f.p=Math.min(500,g);ch++}}S.settings.protFix=1;save()}}catch(e){}
 render();
 
