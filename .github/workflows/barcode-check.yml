@@ -1,0 +1,14 @@
+name: Check barcode lookups
+
+on:
+  push:
+    branches: [main]
+    paths: [tools/barcode_check.py, .github/workflows/barcode-check.yml]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tools/barcode_check.py
