@@ -1,0 +1,26 @@
+name: Get USDA foods
+
+on:
+  push:
+    branches: [main]
+    paths: [tools/usda.py, .github/workflows/usda.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  usda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download USDA everyday foods
+        run: python3 tools/usda.py
+      - name: Save to the usda-data branch
+        run: |
+          mkdir /tmp/out && mv usda-survey.json /tmp/out/
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan usda-data
+          git rm -rf --quiet . ; cp /tmp/out/usda-survey.json .
+          git add usda-survey.json && git commit -q -m "USDA everyday foods (FNDDS)"
+          git push -f origin usda-data
