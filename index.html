@@ -1343,7 +1343,7 @@ $('scanBtn').onclick=async()=>{
   try{const a=await CAP.nativePromise('BarcodeScanner','isGoogleBarcodeScannerModuleAvailable');
     if(a&&a.available===false){CAP.nativePromise('BarcodeScanner','installGoogleBarcodeScannerModule').catch(()=>{});toast('Getting the scanner ready. Try again in a minute.');return}
     const r=await CAP.nativePromise('BarcodeScanner','scan',{formats:['EAN_13','EAN_8','UPC_A','UPC_E']});const b=r&&r.barcodes&&r.barcodes[0];
-    if(b)lookupCode(b.rawValue||b.displayValue)}
+    if(b)lookupCode(b.rawValue||b.displayValue);else toast('No barcode read. Try again.')}
   catch(e){if(!/cancel/i.test(String(e&&e.message||e)))webScan()}};
 $('scanX').onclick=scanClose;
 $('scanGo').onclick=()=>{const c=$('scanNum').value;scanClose();lookupCode(c)};
@@ -1487,12 +1487,12 @@ function renderAmt(){const it=AS.cur,a=amtNow();
     <h3 class="aname">${esc(it.n)}</h3>
     ${it.ps.length>1?`<div class="apor">${it.ps.map((p,i)=>`<button type="button" class="${i===AS.pi?'on':''}" data-apo="${i}">${esc(p[0])}</button>`).join('')}</div>`:''}
     <div class="astep"><button type="button" data-aqd="-1" aria-label="Less">−</button><b>${AQS[AS.qi]}</b><button type="button" data-aqd="1" aria-label="More">+</button></div>
-    <div class="aunit">${it.src==='usda'?esc(a.p[0]):it.src==='meal'?'meal':'serving'}${AQV[AS.qi]!==1?' × '+AQS[AS.qi]:''}</div>
+    <div class="aunit">${it.src==='usda'||it.src==='scan'?esc(a.p[0]):it.src==='meal'?'meal':'serving'}${AQV[AS.qi]!==1?' × '+AQS[AS.qi]:''}</div>
     <div class="atot"><b>${fmt(a.c)}</b> cal${a.pr!=null?` · ${fmt(a.pr)} g protein`:''}</div>
     <button type="button" class="btn abtn" id="aAddBtn">Add</button>`}
 function logItem(it,qi,pi){const p=it.ps[pi]||it.ps[0],q=AQV[qi];
   if(it.src==='meal'){const m=S.settings.meals[it.mi];if(!m)return[];return pushFoods(m.items.map(x=>({n:(mlabel(q)+x.n).slice(0,90),c:Math.round((+x.c||0)*q),p:x.p==null?undefined:Math.round(+x.p*q)})))}
-  const n=it.src==='usda'?(mlabel(q)+it.n+' ('+p[0]+')').slice(0,90):(mlabel(q)+it.n).slice(0,90);
+  const n=it.src==='usda'||it.src==='scan'?(mlabel(q)+it.n+' ('+p[0]+')').slice(0,90):(mlabel(q)+it.n).slice(0,90);
   return pushFoods([{n,c:Math.round(p[1]*q),p:p[2]==null?undefined:Math.round(p[2]*q)}])}
 function afterAdd(objs){if(!objs.length)return;AS.added.push(objs);buzz();
   const lab=objs.length===1?objs[0].n:objs.length+' foods';
@@ -1527,18 +1527,60 @@ document.addEventListener('click',e=>{const t=e.target;if(sheet().hidden&&!t.clo
   if(t.closest('#aUndo')){const last=AS.added.pop();if(last){const d=day(today);d.foods=d.foods.filter(f=>!last.includes(f));save();render()}$('aAdded').innerHTML=AS.added.length?'':'';toast('Removed');return}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet().hidden){if(AS.view!=='list')aView('list');else closeSheet()}});
-// Barcode results open in the amount screen
-lookupCode=async function(code){code=String(code||'').replace(/\D/g,'');if(code.length<6){toast('That barcode didn’t read. Try again.');return}
-  const codes=S.settings.codes=S.settings.codes&&typeof S.settings.codes==='object'&&!Array.isArray(S.settings.codes)?S.settings.codes:{};
-  let x=codes[code];
-  if(!x){$('logState').textContent='Looking it up…';
-    try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),9000);
-      const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+code+'.json?fields=product_name,brands,nutriments,serving_size,serving_quantity',{signal:ctl.signal});clearTimeout(tm);
-      const j=await r.json();if(j&&j.status===1&&j.product)x=offRow(code,j.product)}catch(e){}
-    $('logState').textContent='';
-    if(!x){if(sheet().hidden)openSheet('cal');else aView('cal');toast('Not found. Type the calories from the label.');setTimeout(()=>$('acC').focus(),60);return}
-    codes[code]=x;save()}
-  if(sheet().hidden)openSheet('list');openAmt({n:x.n,src:'mine',ps:[['1',+x.c||0,x.p==null?null:+x.p]]})};
+// Barcode: Open Food Facts first, then USDA branded foods. Remembered after the first time.
+function upcE2A(e){if(!/^[01]\d{7}$/.test(e))return null;const ns=e[0],d=e.slice(1,7),ck=e[7],l=d[5];let m;
+  if('012'.includes(l))m=d[0]+d[1]+l+'0000'+d[2]+d[3]+d[4];else if(l==='3')m=d[0]+d[1]+d[2]+'00000'+d[3]+d[4];else if(l==='4')m=d[0]+d[1]+d[2]+d[3]+'00000'+d[4];else m=d.slice(0,5)+'0000'+l;return ns+m+ck}
+function codeVariants(c){const v=new Set([c]);const a=c.length===8?upcE2A(c):null;if(a)v.add(a);
+  [...v].forEach(x=>{if(x.length===12)v.add('0'+x);if(x.length===13&&x[0]==='0')v.add(x.slice(1))});return[...v]}
+async function getJSON(url,ms){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||12000);
+  try{const r=await fetch(url,{signal:ctl.signal});let j=null;try{j=await r.json()}catch(e){}return{status:r.status,j}}finally{clearTimeout(tm)}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const numv=v=>{const x=parseFloat(v);return isFinite(x)?x:null};
+function cleanServ(s){return String(s||'').replace(/\s+/g,' ').trim().slice(0,40)}
+// Turn a product into portions: [label, calories, protein]
+function offItem(p){const n=p.nutriments||{};
+  let k100=numv(n['energy-kcal_100g']);if(k100==null){const kj=numv(n['energy-kj_100g'])??(String(n.energy_unit||'').toLowerCase()==='kj'||n.energy_unit==null?numv(n['energy_100g']):null);if(kj!=null)k100=kj/4.184}
+  let kS=numv(n['energy-kcal_serving']);if(kS==null){const kj=numv(n['energy-kj_serving']);if(kj!=null)kS=kj/4.184}
+  const p100=numv(n['proteins_100g']),pS=numv(n['proteins_serving']),sq=numv(p.serving_quantity),pq=numv(p.product_quantity);
+  const unit=/ml|l\b|fl/i.test(String(p.serving_size||p.quantity||''))?'ml':'g';const ps=[];
+  if(kS!=null||(sq>0&&k100!=null)){const c=kS!=null?kS:k100*sq/100,pr=pS!=null?pS:(sq>0&&p100!=null?p100*sq/100:null);ps.push([cleanServ(p.serving_size)||'1 serving',c,pr])}
+  if(k100!=null)ps.push(['100 '+unit,k100,p100]);
+  if(pq>0&&k100!=null&&(!sq||Math.abs(pq-sq)>1)&&pq<=5000)ps.push(['Whole package ('+Math.round(pq)+' '+unit+')',k100*pq/100,p100!=null?p100*pq/100:null]);
+  if(!ps.length)return null;
+  const nm=[p.brands&&String(p.brands).split(',')[0].trim(),p.product_name||p.product_name_en].filter(Boolean).join(' ').replace(/\s+/g,' ').trim()||'Scanned food';
+  return{n:nm.slice(0,70),ps:ps.map(([l,c,pr])=>[l,Math.max(0,Math.round(c)),pr==null?null:Math.max(0,Math.round(pr))])}}
+function fdcItem(f){const nn=f.foodNutrients||[],g=k=>{const x=nn.find(z=>String(z.nutrientNumber)===k);return x?numv(x.value):null};
+  let k100=g('208');if(k100==null){const kj=g('268');if(kj!=null)k100=kj/4.184}if(k100==null)return null;const p100=g('203'),ss=numv(f.servingSize),u=String(f.servingSizeUnit||'').toLowerCase();
+  const unit=/ml|mlt/.test(u)?'ml':'g',ps=[];
+  if(ss>0&&/^(g|grm|ml|mlt)$/.test(u))ps.push([cleanServ(f.householdServingFullText?f.householdServingFullText.toLowerCase()+' ('+Math.round(ss)+' '+unit+')':Math.round(ss)+' '+unit),k100*ss/100,p100!=null?p100*ss/100:null]);
+  ps.push(['100 '+unit,k100,p100]);
+  const nm=[f.brandName||f.brandOwner,f.description].filter(Boolean).join(' ').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).replace(/\s+/g,' ').trim();
+  return{n:nm.slice(0,70),ps:ps.map(([l,c,pr])=>[l,Math.max(0,Math.round(c)),pr==null?null:Math.max(0,Math.round(pr))])}}
+async function findCode(code){const vs=codeVariants(code);let reached=false,offDown=false;
+  const OFFU=c=>'https://world.openfoodfacts.org/api/v2/product/'+c+'.json?fields=product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,quantity,product_quantity';
+  for(let t=0;t<2;t++){try{const r=await getJSON(OFFU(vs[0]),8000);reached=true;
+      if(r.status===429){await sleep(1500);continue}
+      if(r.j&&r.j.status===1&&r.j.product){const it=offItem(r.j.product);if(it)return{it}}break}catch(e){offDown=true;break}}
+  if(!offDown)for(const v of vs.slice(1,3)){try{const r=await getJSON(OFFU(v),8000);reached=true;
+      if(r.j&&r.j.status===1&&r.j.product){const it=offItem(r.j.product);if(it)return{it}}}catch(e){break}}
+  try{const q=vs.find(x=>x.length===12)||vs[0];const r=await getJSON('https://api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&dataType=Branded&pageSize=5&query='+q,6000);reached=true;
+    const strip=x=>String(x||'').replace(/^0+/,'');const want=new Set(vs.map(strip));
+    const f=((r.j&&r.j.foods)||[]).find(x=>want.has(strip(x.gtinUpc)));if(f){const it=fdcItem(f);if(it)return{it}}}catch(e){}
+  return{it:null,offline:!reached}}
+let scanBusy=false;
+lookupCode=async function(code){code=String(code||'').replace(/\D/g,'');if(code.length<6||code.length>14){toast('That barcode didn’t read. Try again.');return}
+  if(scanBusy)return;scanBusy=true;
+  const say=t=>{$('logState').textContent=t;if(!sheet().hidden)$('aAdded').innerHTML=t?'<span>'+esc(t)+'</span>':''};
+  try{const codes=S.settings.codes=S.settings.codes&&typeof S.settings.codes==='object'&&!Array.isArray(S.settings.codes)?S.settings.codes:{};
+    let it=null;const saved=codes[code];
+    if(saved&&saved.n&&Array.isArray(saved.ps)&&saved.ps.length)it={n:saved.n,ps:saved.ps};
+    else if(saved&&saved.n&&+saved.c>=0)it={n:String(saved.n).replace(/\s*\((100 g|[^)]*)\)\s*$/,'')||saved.n,ps:[['1 serving',+saved.c,saved.p==null?null:+saved.p]]};
+    if(!it){say('Looking it up…');const r=await findCode(code);say('');
+      if(!r.it){if(sheet().hidden)openSheet('cal');else aView('cal');$('acN').value='';
+        toast(r.offline?'No internet. Type the calories from the label.':'Not found. Type the calories from the label.');setTimeout(()=>$('acC').focus(),60);return}
+      it=r.it;codes[code]={n:it.n,ps:it.ps};save()}
+    if(sheet().hidden)openSheet('list');openAmt({n:it.n,src:'scan',ps:it.ps})}
+  finally{scanBusy=false}};
 // Home screen shortcut "Log food" opens Add
 const doAction0=doAction;doAction=function(a){if(a==='log'){document.querySelector('nav [data-v="today"]').click();openSheet('list');return}doAction0(a)};
 // The old typing box, usual foods, night buttons and meal suggestions are retired
