@@ -22,7 +22,7 @@ function patch(f, from, to) {
 // 1. The web app, unchanged
 fs.rmSync(B, { recursive: true, force: true });
 fs.mkdirSync(WWW, { recursive: true });
-for (const f of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(ROOT, f), path.join(WWW, f));
+for (const f of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'foods.json']) fs.copyFileSync(path.join(ROOT, f), path.join(WWW, f));
 fs.writeFileSync(path.join(WWW, 'privacy.html'), `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seventy privacy</title></head>
 <body style="font:16px/1.5 system-ui,sans-serif;margin:24px;color:#3b0a1d;background:#FFF3F5">
 <h1 style="font-size:22px;color:#7d0e3c">Seventy and your data</h1>
