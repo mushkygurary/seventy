@@ -246,10 +246,9 @@ scIcon('weight', '#A3154F', 'M14,15h20a3,3 0 0,1 3,3v15a3,3 0 0,1 -3,3h-20a3,3 0
 mk('android/app/src/main/res/drawable/ic_stat_seventy.xml', `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round"
-        android:pathData="M3.2,7.4H7.7L5.1,16.6" />
-    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.5"
-        android:pathData="M16.1,7.4A4.6,4.6 0 1,0 16.1,16.6A4.6,4.6 0 1,0 16.1,7.4Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M12,2A10,10 0 1,0 12,22A10,10 0 1,0 12,2ZM12,5A7,7 0 1,1 12,19A7,7 0 1,1 12,5Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,9.5A2.5,2.5 0 1,0 12,14.5A2.5,2.5 0 1,0 12,9.5Z" />
 </vector>
 `);
 mk('android/app/src/main/res/xml/seventy_widget_info.xml', `<?xml version="1.0" encoding="utf-8"?>
