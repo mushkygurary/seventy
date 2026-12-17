@@ -9,7 +9,7 @@ const ROOT = process.cwd();
 const B = path.join(ROOT, 'build-android');
 const WWW = path.join(B, 'www');
 const RES = path.join(B, 'android/app/src/main/res');
-const MAUVE = '#947481';
+const BERRY = '#A3154F';
 const run = (cmd) => execSync(cmd, { cwd: B, stdio: 'inherit' });
 const read = (f) => fs.readFileSync(path.join(B, f), 'utf8');
 const write = (f, s) => fs.writeFileSync(path.join(B, f), s);
@@ -24,8 +24,8 @@ fs.rmSync(B, { recursive: true, force: true });
 fs.mkdirSync(WWW, { recursive: true });
 for (const f of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(ROOT, f), path.join(WWW, f));
 fs.writeFileSync(path.join(WWW, 'privacy.html'), `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seventy privacy</title></head>
-<body style="font:16px/1.5 system-ui,sans-serif;margin:24px;color:#4a3a42;background:#fbf1ee">
-<h1 style="font-size:22px;color:#6B4F5E">Seventy and your data</h1>
+<body style="font:16px/1.5 system-ui,sans-serif;margin:24px;color:#3b0a1d;background:#FFF3F5">
+<h1 style="font-size:22px;color:#7d0e3c">Seventy and your data</h1>
 <p>Everything you log in Seventy stays on this phone. It only leaves it if you send it yourself, for example with Ask Claude about my week or a meal photo.</p>
 <p>When you scan a barcode, only the barcode number is sent to Open Food Facts to look up the food.</p>
 </body></html>`);
@@ -195,28 +195,28 @@ mk('android/app/src/main/res/layout/seventy_widget.xml', `<?xml version="1.0" en
     android:padding="14dp"
     android:background="@drawable/seventy_widget_bg">
     <TextView android:id="@+id/w_left" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="2,000" android:textSize="30sp" android:textStyle="bold" android:textColor="#4A2F3C" />
+        android:text="2,000" android:textSize="30sp" android:textStyle="bold" android:textColor="#FFFFFF" />
     <TextView android:id="@+id/w_left_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="calories left" android:textSize="13sp" android:textColor="#6B4F5E" />
+        android:text="calories left" android:textSize="13sp" android:textColor="#FFE3EC" />
     <ProgressBar android:id="@+id/w_bar" style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="10dp"
-        android:max="100" android:progress="0" android:progressTint="#947481" android:progressBackgroundTint="#FFFFFF" />
+        android:max="100" android:progress="0" android:progressTint="#FFB596" android:progressBackgroundTint="#FFFFFF" />
     <TextView android:id="@+id/w_steps" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp" android:text="0 / 10,000 steps" android:textSize="12sp" android:textColor="#6B4F5E" />
+        android:layout_marginTop="6dp" android:text="0 / 10,000 steps" android:textSize="12sp" android:textColor="#FFE3EC" />
     <TextView android:id="@+id/w_water" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="5dp" android:paddingBottom="5dp"
-        android:background="@drawable/seventy_widget_btn" android:text="+ Water" android:textSize="13sp" android:textStyle="bold" android:textColor="#FFFFFF" />
+        android:background="@drawable/seventy_widget_btn" android:text="+ Water" android:textSize="13sp" android:textStyle="bold" android:textColor="#5A0B2B" />
 </LinearLayout>
 `);
 mk('android/app/src/main/res/drawable/seventy_widget_bg.xml', `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FFCCBB" />
+    <solid android:color="#A3154F" />
     <corners android:radius="22dp" />
 </shape>
 `);
 mk('android/app/src/main/res/drawable/seventy_widget_btn.xml', `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#9BB9C3" />
+    <solid android:color="#FFB596" />
     <corners android:radius="99dp" />
 </shape>
 `);
@@ -240,15 +240,16 @@ const scIcon = (id, bg, path) => mk(`android/app/src/main/res/drawable/sc_${id}.
     <path android:fillColor="#FFFFFFFF" android:pathData="${path}" />
 </vector>
 `);
-scIcon('log', '#F78D7D', 'M22,13h4v9h9v4h-9v9h-4v-9h-9v-4h9z');
-scIcon('water', '#9BB9C3', 'M24,11C24,11 15,21 15,27a9,9 0 0,0 18,0C33,21 24,11 24,11z');
-scIcon('weight', '#947481', 'M14,15h20a3,3 0 0,1 3,3v15a3,3 0 0,1 -3,3h-20a3,3 0 0,1 -3,-3v-15a3,3 0 0,1 3,-3zM24,19a6,6 0 0,0 -6,6h3a3,3 0 0,1 6,0h3a6,6 0 0,0 -6,-6z');
+scIcon('log', '#D61F69', 'M22,13h4v9h9v4h-9v9h-4v-9h-9v-4h9z');
+scIcon('water', '#E4668F', 'M24,11C24,11 15,21 15,27a9,9 0 0,0 18,0C33,21 24,11 24,11z');
+scIcon('weight', '#A3154F', 'M14,15h20a3,3 0 0,1 3,3v15a3,3 0 0,1 -3,3h-20a3,3 0 0,1 -3,-3v-15a3,3 0 0,1 3,-3zM24,19a6,6 0 0,0 -6,6h3a3,3 0 0,1 6,0h3a6,6 0 0,0 -6,-6z');
 mk('android/app/src/main/res/drawable/ic_stat_seventy.xml', `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
     android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
-        android:pathData="M12,2A10,10 0 1,0 12,22A10,10 0 1,0 12,2ZM12,5A7,7 0 1,1 12,19A7,7 0 1,1 12,5Z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M12,9.5A2.5,2.5 0 1,0 12,14.5A2.5,2.5 0 1,0 12,9.5Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M3.2,7.4H7.7L5.1,16.6" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.5"
+        android:pathData="M16.1,7.4A4.6,4.6 0 1,0 16.1,16.6A4.6,4.6 0 1,0 16.1,7.4Z" />
 </vector>
 `);
 mk('android/app/src/main/res/xml/seventy_widget_info.xml', `<?xml version="1.0" encoding="utf-8"?>
@@ -264,9 +265,9 @@ mk('android/app/src/main/res/xml/seventy_widget_info.xml', `<?xml version="1.0" 
 `);
 patch('android/app/src/main/res/values/strings.xml', '</resources>',
   '    <string name="privacy_policy_url">file:///android_asset/public/privacy.html</string>\n    <string name="widget_desc">Calories left and steps today</string>\n    <string name="sc_log">Log food</string>\n    <string name="sc_water">Add water</string>\n    <string name="sc_weight">Weigh in</string>\n</resources>');
-patch('android/app/src/main/res/values/ic_launcher_background.xml', '#FFFFFF', MAUVE);
+patch('android/app/src/main/res/values/ic_launcher_background.xml', '#FFFFFF', BERRY);
 patch('android/app/src/main/res/values/styles.xml', '<item name="android:background">@drawable/splash</item>',
-  `<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">${MAUVE}</item>`);
+  `<item name="android:background">@drawable/splash</item>\n        <item name="windowSplashScreenBackground">${BERRY}</item>`);
 
 // Same signing key every build, so updates install over the old app and keep your data
 const run_no = Number(process.env.GITHUB_RUN_NUMBER || 1);
@@ -286,13 +287,13 @@ patch(G, '    buildTypes {\n        release {', `    signingConfigs {
         release {
             signingConfig signingConfigs.seventy`);
 
-// 4. Seventy icon and a mauve start screen
+// 4. Seventy icon and a berry start screen
 const sharp = createRequire(path.join(B, 'package.json'))('sharp');
 const icon = path.join(ROOT, 'icon-512.png');
 const sized = async (s) => sharp(icon).resize(s, s).png().toBuffer();
-async function onMauve(f, w, h, part) {
+async function onBerry(f, w, h, part) {
   const s = Math.round(Math.min(w, h) * part);
-  await sharp({ create: { width: w, height: h, channels: 4, background: MAUVE } })
+  await sharp({ create: { width: w, height: h, channels: 4, background: BERRY } })
     .composite([{ input: await sized(s), gravity: 'center' }]).png().toFile(f);
 }
 for (const dir of fs.readdirSync(RES)) {
@@ -300,8 +301,8 @@ for (const dir of fs.readdirSync(RES)) {
     const f = path.join(RES, dir, name);
     if (!fs.existsSync(f)) continue;
     const { width: w, height: h } = await sharp(f).metadata();
-    if (name === 'ic_launcher_foreground.png') await onMauve(f, w, h, 0.8);
-    else if (name === 'splash.png') await onMauve(f, w, h, 0.35);
+    if (name === 'ic_launcher_foreground.png') await onBerry(f, w, h, 0.8);
+    else if (name === 'splash.png') await onBerry(f, w, h, 0.35);
     else fs.writeFileSync(f, await sized(w));
   }
 }
