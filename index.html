@@ -136,6 +136,8 @@ section.view.on{display:block;animation:vin .2s ease}@keyframes vin{from{opacity
 
 <main class="wrap">
 <section class="view on" id="v-today">
+  <div class="daybar" id="dayBar"><button type="button" id="dPrev" aria-label="Previous day">‹</button><label class="dlab"><span id="dLab">Today</span><input type="date" id="dPick" aria-label="Pick a day"></label><button type="button" id="dNext" aria-label="Next day">›</button></div>
+  <div class="pastnote" id="pastNote" hidden><span class="sp">Editing <b id="pastLab"></b></span><button type="button" class="linkbtn" id="dBack">Back to today</button></div>
   <div class="test" id="tgtBox" hidden></div>
   <div class="test" id="testBox"></div>
   <div class="warn" id="todayWarn"></div>
@@ -194,6 +196,16 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 
 
 
+
+/* Day bar: view and edit earlier days */
+.daybar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.daybar>button{width:48px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 24px Poppins,system-ui,sans-serif;line-height:1}
+.daybar>button:disabled{opacity:.3}
+.dlab{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;font-weight:700;font-size:16px}
+.dlab input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0}
+.pastnote{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:14px;padding:8px 12px;margin:0 0 12px;font-size:14px}
+.pastnote[hidden]{display:none}.pastnote .linkbtn{font-weight:700;min-height:32px}
+body.past .daybar .dlab{background:var(--soft)}
 /* Add food */
 .addcard{padding:14px}
 .addbig{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;border-radius:16px;border:0;background:var(--berry);color:#fff;font:700 18px Poppins,system-ui,sans-serif;padding:0 18px}
@@ -282,7 +294,7 @@ body.noscroll{overflow:hidden}
   </div>
 
   <div class="card">
-    <div class="row"><h2 style="font-size:20px" class="sp">Today's food</h2><span class="small" id="cnt"></span></div>
+    <div class="row"><h2 style="font-size:20px" class="sp" id="foodTitle">Today's food</h2><span class="small" id="cnt"></span></div>
     <div id="entries"></div>
   </div>
 
@@ -574,8 +586,8 @@ const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
 const logKey=()=>key(new Date(Date.now()-4*36e5));
-let today=logKey();
-function syncDay(){const k=logKey();if(k!==today){today=k;$('wDate').value=key(new Date());render();return true}return false}
+let today=logKey(),liveDay=today;
+function syncDay(){const k=logKey();if(k!==liveDay){liveDay=k;today=k;$('wDate').value=key(new Date());render();return true}return false}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString();
@@ -891,7 +903,7 @@ $('bkCopy').onclick=()=>{S.settings.lastBackup=Date.now();save();renderToday();c
 $('bkOpen').onclick=()=>{const w=$('bkWrap');w.hidden=!w.hidden;if(!w.hidden)$('bkIn').focus()};
 let bkArm=false;$('bkIn').addEventListener('input',()=>{bkArm=false;$('bkGo').textContent='Restore'});$('bkGo').onclick=()=>{let d;try{d=JSON.parse($('bkIn').value.trim())}catch(e){$('bkNote').textContent='That backup text is not complete.';return}if(!d||!d.settings||!d.days){$('bkNote').textContent='That does not look like a Seventy backup.';return}if(!bkArm){bkArm=true;$('bkGo').textContent='Tap again to replace everything';return}bkArm=false;$('bkGo').textContent='Restore';S=norm(d);local();$('bkIn').value='';$('bkWrap').hidden=true;$('bkNote').textContent='Restored.';render();toast('Restored')};
 $('rcIn').addEventListener('input',()=>{const t=$('rcIn').value.trim();$('rcGo').href='https://claude.ai/new?q='+safeQ('Please update my Seventy weight-loss app, the standalone version I host on GitHub Pages (send me the updated files to upload). My full requirements are in my doc Seventy app blueprint: https://claude.ai/artifact/NEmgZkH3fcga7an5S7L2e3 . Keep everything else the same and update the blueprint too.\n\nThe change I want: '+t)});
-$('reTest').onclick=()=>{S.settings.testStart=today;save('settings',S.settings);render();$('bkNote').textContent='';$('setNote').textContent='Test week starts today.';toast('Test week restarted')};
+$('reTest').onclick=()=>{S.settings.testStart=liveDay;save('settings',S.settings);render();$('bkNote').textContent='';$('setNote').textContent='Test week starts today.';toast('Test week restarted')};
 
 
 
@@ -981,7 +993,7 @@ document.addEventListener('click',e=>{const t=e.target,y=(S.days[prevKey()]||{})
   const a=t.closest('[data-yi]');if(a){addCopy(y[+a.dataset.yi]);save();render();a.querySelector('b').textContent='Added';return}
   if(t.closest('[data-yall]')){y.forEach(addCopy);toast('Added yesterday\'s '+y.length+' foods');save();$('yList').hidden=true;$('yBtn').textContent='Repeat from yesterday';render();$('logState').textContent='Added '+y.length+' items.';return}
   const w=t.closest('[data-water]');if(w){const d=day(today);d.water=Math.max(0,(d.water||0)+ +w.dataset.water);save();renderToday();const q=$('wQuick');q.classList.remove('pop');void q.offsetWidth;if(+w.dataset.water>0){q.classList.add('pop');buzz();const ls=$('logState');ls.innerHTML='Glass added · <button class="linkbtn" data-water="-1" style="min-height:32px">Undo</button>';clearTimeout(window.__wt);window.__wt=setTimeout(()=>{if(ls.querySelector('[data-water]'))ls.textContent=''},5000)}else{$('logState').textContent='';buzz();toast('Glass removed')}return}
-  if(t.closest('#sunX')){S.settings.sunSeen=today;save();renderToday();return}});
+  if(t.closest('#sunX')){S.settings.sunSeen=liveDay;save();renderToday();return}});
 
 const safeQ=t=>{try{return encodeURIComponent(t)}catch(e){return encodeURIComponent(String(t).replace(/[\uD800-\uDFFF]/g,''))}};
 const weekLink=()=>'https://claude.ai/new?q='+safeQ(weekPrompt());
@@ -1099,7 +1111,7 @@ render();
 const CAP=window.Capacitor,NATIVE=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
 if(NATIVE){
   // Home screen widget: calories left and steps
-  const wg=()=>{try{const st=S.settings,d=day(today);CAP.nativePromise('SeventyWidget','update',{left:Math.round(st.target-eaten(today)),target:Math.round(st.target),steps:d.steps||0,stepGoal:Math.round(st.stepGoal),date:today}).catch(()=>{})}catch(e){}};
+  const wg=()=>{try{const st=S.settings,d=day(liveDay);CAP.nativePromise('SeventyWidget','update',{left:Math.round(st.target-eaten(liveDay)),target:Math.round(st.target),steps:d.steps||0,stepGoal:Math.round(st.stepGoal),date:liveDay}).catch(()=>{})}catch(e){}};
 
   // Phone reminders
   const LN=(m,o)=>CAP.nativePromise('LocalNotifications',m,o||{});
@@ -1111,8 +1123,8 @@ if(NATIVE){
   const remCfg=()=>{const st=S.settings;const r=st.rem=st.rem&&typeof st.rem==='object'&&!Array.isArray(st.rem)?st.rem:{};
     REM.forEach(x=>{const v=r[x.k]=r[x.k]&&typeof r[x.k]==='object'?r[x.k]:{};v.on=v.on!==false;if(!/^\d{2}:\d{2}$/.test(v.t||''))v.t=x.t});return r};
   const mins=f=>sk(f.tm);
-  const doneToday=k=>{const d=day(today),f=d.foods;
-    if(k==='w')return !!(S.weights[key(new Date())]||S.weights[today]);
+  const doneToday=k=>{const d=day(liveDay),f=d.foods;
+    if(k==='w')return !!(S.weights[key(new Date())]||S.weights[liveDay]);
     if(k==='l')return f.some(x=>x.when==='Lunch'||(!x.when&&mins(x)>=660&&mins(x)<960));
     if(k==='d')return f.some(x=>x.when==='Dinner'||(!x.when&&mins(x)>=960&&mins(x)<1380));return false};
   let remPerm='',remSig='',remBusy=false,remInit=false;
@@ -1201,7 +1213,7 @@ function renderCombo(){COMBO=findCombo();const el=$('comboBox');el.hidden=!COMBO
 // Foods missing calories from the last 7 days: fill them in right here
 function missList(){const out=[];for(let i=0;i<7;i++){const k=daysBack(i),d=S.days[k];if(!d||!d.foods)continue;d.foods.forEach((f,j)=>{if(f.q)out.push({k,j,f})})}return out}
 function renderMiss(){const ms=missList(),el=$('missBox');el.hidden=!ms.length;if(!ms.length){el.innerHTML='';return}
-  const lab=k=>k===today?'Today':k===prevKey()?'Yesterday':new Date(parse(k)).toLocaleDateString(undefined,{weekday:'long'});
+  const lab=k=>k===liveDay?'Today':k===key(new Date(parse(liveDay).getTime()-864e5))?'Yesterday':new Date(parse(k)).toLocaleDateString(undefined,{weekday:'long'});
   el.innerHTML=`<div style="flex-basis:100%"><b>${ms.length===1?'1 food needs':ms.length+' foods need'} calories</b></div>`+ms.slice(0,6).map(x=>`<div class="mrow"><span>${esc(x.f.n)}<small>${lab(x.k)} · <a href="${esc(askLink(x.f.n))}" target="_blank" rel="noopener" style="color:inherit">Ask Claude</a></small></span><input class="in" type="number" inputmode="numeric" placeholder="cal" data-mq="${x.k}|${x.j}" aria-label="Calories for ${esc(x.f.n)}"></div>`).join('')+`<button class="chipbtn pri" type="button" id="missSave" style="margin-top:8px">Save</button>`}
 
 function renderEasy(){try{$('wMinus').hidden=!(day(today).water>0)}catch(e){}if(!window.__easyReady)return;for(const f of [renderUsual,renderYMeal,renderCombo,renderMiss,renderPv])try{f()}catch(e){console.error(e)}}
@@ -1370,8 +1382,8 @@ if(NATIVE){const take=()=>CAP.nativePromise('SeventyWidget','takeAction').then(r
 
 // ===== Weekly habit review =====
 // The review covers the week that ended on Saturday. It shows Sunday to Tuesday until it's sent to Claude.
-function reviewEnd(){const d=parse(today),o=(d.getDay()+1)%7||7;d.setDate(d.getDate()-o);return key(d)}
-function reviewOn(){return [0,1,2].includes(parse(today).getDay())&&S.settings.wkDone!==reviewEnd()}
+function reviewEnd(){const d=parse(liveDay),o=(d.getDay()+1)%7||7;d.setDate(d.getDate()-o);return key(d)}
+function reviewOn(){return today===liveDay&&[0,1,2].includes(parse(liveDay).getDay())&&S.settings.wkDone!==reviewEnd()}
 function weekKeys(end){const out=[];for(let i=0;i<7;i++){const d=parse(end);d.setDate(d.getDate()-i);out.push(key(d))}return out}
 function isNightF(f){return f.when?f.when==='Night':nightFood(+String(f.tm||'12').split(':')[0])}
 function habits(keys){const st=S.settings,L=keys.filter(k=>S.days[k]&&(S.days[k].foods||[]).length),n=L.length,avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
@@ -1599,7 +1611,24 @@ renderUsual=function(){$('nightBox').hidden=true;$('nightBox').innerHTML=''};
 renderCombo=function(){$('comboBox').hidden=true};
 const renderEasy0=renderEasy;renderEasy=function(){renderEasy0();try{renderQuick()}catch(e){console.error(e)}};
 
-const renderToday0=renderToday;renderToday=function(){renderToday0();renderEasy()};
+
+// ===== Earlier days: the Today screen edits whichever day is picked =====
+const dayName=k=>k===liveDay?'Today':k===key(new Date(parse(liveDay).getTime()-864e5))?'Yesterday':parse(k).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+function goDay(k){if(!/^\d{4}-\d{2}-\d{2}$/.test(k||''))return;if(k>liveDay)k=liveDay;if(k<'2000-01-01')return;today=k;render();try{window.scrollTo({top:0})}catch(e){}}
+function stepDay(n){const d=parse(today);d.setDate(d.getDate()+n);goDay(key(d))}
+function renderDayBar(){const past=today!==liveDay;document.body.classList.toggle('past',past);
+  $('dLab').textContent=dayName(today);$('dNext').disabled=!past;$('dPick').max=liveDay;$('dPick').value=today;
+  $('pastNote').hidden=!past;if(past)$('pastLab').textContent=parse(today).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+  $('foodTitle').textContent=past?'Food':'Today\u2019s food';$('stepsIn').setAttribute('aria-label',past?'Steps':'Steps today');
+  if(past){const sb=$('sunBox');if(sb)sb.hidden=true}}
+$('dPrev').onclick=()=>stepDay(-1);
+$('dNext').onclick=()=>stepDay(1);
+$('dBack').onclick=()=>goDay(liveDay);
+$('dPick').addEventListener('change',e=>goDay(e.target.value));
+$('dPick').addEventListener('click',e=>{try{e.target.showPicker&&e.target.showPicker()}catch(err){}});
+const showView0=showView;showView=function(v){const reset=v!=='today'&&today!==liveDay;if(reset)today=liveDay;showView0(v);if(reset)render()};
+
+const renderToday0=renderToday;renderToday=function(){renderToday0();renderEasy();try{renderDayBar()}catch(e){console.error(e)}};
 window.__easyReady=true;render();
 
 if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
