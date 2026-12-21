@@ -178,7 +178,7 @@ public class SeventyWidget extends AppWidgetProvider {
         Intent i = new Intent(ctx, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-        Intent w = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("seventy://water"), ctx, MainActivity.class);
+        Intent w = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("seventy://log"), ctx, MainActivity.class);
         w.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         v.setOnClickPendingIntent(R.id.w_water, PendingIntent.getActivity(ctx, 1, w, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
@@ -205,7 +205,7 @@ mk('android/app/src/main/res/layout/seventy_widget.xml', `<?xml version="1.0" en
         android:layout_marginTop="6dp" android:text="0 / 10,000 steps" android:textSize="12sp" android:textColor="#FFE3EC" />
     <TextView android:id="@+id/w_water" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:paddingLeft="12dp" android:paddingRight="12dp" android:paddingTop="5dp" android:paddingBottom="5dp"
-        android:background="@drawable/seventy_widget_btn" android:text="+ Water" android:textSize="13sp" android:textStyle="bold" android:textColor="#5A0B2B" />
+        android:background="@drawable/seventy_widget_btn" android:text="+ Food" android:textSize="13sp" android:textStyle="bold" android:textColor="#5A0B2B" />
 </LinearLayout>
 `);
 mk('android/app/src/main/res/drawable/seventy_widget_bg.xml', `<?xml version="1.0" encoding="utf-8"?>
@@ -220,7 +220,7 @@ mk('android/app/src/main/res/drawable/seventy_widget_btn.xml', `<?xml version="1
     <corners android:radius="99dp" />
 </shape>
 `);
-// Press and hold the app icon: Log food, Add water, Weigh in
+// Press and hold the app icon: Log food, Weigh in
 const sc = (id, label, d) => `    <shortcut android:shortcutId="${id}" android:enabled="true" android:icon="@drawable/sc_${id}"
         android:shortcutShortLabel="@string/sc_${id}" android:shortcutLongLabel="@string/sc_${id}">
         <intent android:action="android.intent.action.VIEW" android:data="seventy://${id}"
@@ -229,7 +229,6 @@ const sc = (id, label, d) => `    <shortcut android:shortcutId="${id}" android:e
 mk('android/app/src/main/res/xml/shortcuts.xml', `<?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
 ${sc('log')}
-${sc('water')}
 ${sc('weight')}
 </shortcuts>
 `);
