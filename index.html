@@ -763,9 +763,11 @@ function testResult(){
   const avg=days.reduce((a,b)=>a+b,0)/days.length;
   const span=Math.max(1,(parse(w1.d)-parse(w0.d))/864e5);
   const lossWk=(w0.w-w1.w)/span*7;
-  const adj=Math.max(0,lossWk-0.75*(lossWk>1?1:0));
-  const maint=avg+adj*3500/7;
-  const sug=Math.max(floor(),Math.round((maint-(st.nursing?750:1000))/50)*50);
+  // The first week's drop is mostly water, not fat: take off 3 lbs of water and count at most 2 lbs a week as real loss
+  const fat=Math.min(2,Math.max(0,(w0.w-w1.w-3)/span*7));
+  const maint=avg+fat*3500/7;
+  // Never suggest more than 2,200 a day (2,000 after weaning) or less than the safe minimum
+  const sug=Math.min(st.nursing?2200:2000,Math.max(floor(),Math.round((maint-(st.nursing?750:1000))/50)*50));
   return{ready:true,avg,lossWk,maint,sug};
 }
 
@@ -914,7 +916,7 @@ $('entries').addEventListener('change',e=>setTimeout(()=>{const w=e.target.datas
 $('stepsIn').addEventListener('change',e=>{const d=day(today);d.steps=Math.min(100000,Math.max(0,Math.round(+e.target.value||0)));save('d-'+today,d);render()});
 $('wDate').value=key(new Date());
 $('wForm').onsubmit=e=>{e.preventDefault();const v=parseFloat($('wVal').value),d=$('wDate').value;if(!d||!(v>=80&&v<=500)){$('wVal').focus();return}S.weights[d]=v;save('w-'+d,{w:v});$('wVal').value='';render();toast('Weight saved')};
-$('sSave').onclick=()=>{const st=S.settings,wasN=st.nursing,oldT=st.target,typedT=+$('sTgt').value;st.name=$('sName').value.trim();st.nursing=$('sNurse').checked;st.trackProt=$('sTrackP').checked;st.trackWater=$('sTrackW').checked;if(wasN&&!st.nursing)st.weanSug=true;if(!wasN&&st.nursing)st.weanSug=false;st.target=Math.max(floor(),+$('sTgt').value||st.target);if(st.target!==oldT)st.targetW=cur();st.protein=Math.max(40,+$('sProt').value||st.protein);st.nightBank=Math.max(0,+$('sNight').value||0);st.waterGoal=Math.max(1,+$('sWater').value||st.waterGoal);st.stepGoal=+$('sStepG').value||st.stepGoal;st.goal=+$('sGoalIn').value||st.goal;const r=$('sRew').value.split('\n').map(x=>x.trim()).filter(Boolean);if(r.length)st.rewards=r;save('settings',st);render();$('setNote').textContent=(typedT&&typedT<floor()?'Target kept at '+fmt(floor())+', your safe minimum. ':'')+'';toast('Settings saved')};
+$('sSave').onclick=()=>{const st=S.settings,wasN=st.nursing,oldT=st.target,typedT=+$('sTgt').value;st.name=$('sName').value.trim();st.nursing=$('sNurse').checked;st.trackProt=$('sTrackP').checked;st.trackWater=$('sTrackW').checked;if(wasN&&!st.nursing)st.weanSug=true;if(!wasN&&st.nursing)st.weanSug=false;st.target=Math.min(3000,Math.max(floor(),+$('sTgt').value||st.target));if(st.target!==oldT)st.targetW=cur();st.protein=Math.max(40,+$('sProt').value||st.protein);st.nightBank=Math.max(0,+$('sNight').value||0);st.waterGoal=Math.max(1,+$('sWater').value||st.waterGoal);st.stepGoal=+$('sStepG').value||st.stepGoal;st.goal=+$('sGoalIn').value||st.goal;const r=$('sRew').value.split('\n').map(x=>x.trim()).filter(Boolean);if(r.length)st.rewards=r;save('settings',st);render();$('setNote').textContent=(typedT&&typedT<floor()?'Target kept at '+fmt(floor())+', your safe minimum. ':'')+(typedT>3000?'Target capped at 3,000. ':'')+'';toast('Settings saved')};
 $('bkCopy').onclick=()=>{S.settings.lastBackup=Date.now();save();renderToday();copyText(JSON.stringify(S)).then(()=>{$('bkNote').textContent='Copied.';toast('Backup copied')},()=>{$('bkIn').value=JSON.stringify(S);$('bkNote').textContent='Copy the text in the box below.'})};
 $('bkOpen').onclick=()=>{const w=$('bkWrap');w.hidden=!w.hidden;if(!w.hidden)$('bkIn').focus()};
 let bkArm=false;$('bkIn').addEventListener('input',()=>{bkArm=false;$('bkGo').textContent='Restore'});$('bkGo').onclick=()=>{let d;try{d=JSON.parse($('bkIn').value.trim())}catch(e){$('bkNote').textContent='That backup text is not complete.';return}if(!d||!d.settings||!d.days){$('bkNote').textContent='That does not look like a Seventy backup.';return}if(!bkArm){bkArm=true;$('bkGo').textContent='Tap again to replace everything';return}bkArm=false;$('bkGo').textContent='Restore';S=norm(d);local();$('bkIn').value='';$('bkWrap').hidden=true;$('bkNote').textContent='Restored.';render();toast('Restored')};
