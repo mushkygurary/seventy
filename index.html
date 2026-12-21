@@ -220,7 +220,16 @@ body.past .daybar .dlab{background:var(--soft)}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--berry);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 #aLoad[hidden]{display:none}.qrow .btn.ghost{min-height:42px}
 #logState{margin-top:6px}#logState:empty{display:none}
-#quickWrap[hidden],#legacyLog[hidden],#addSheet[hidden]{display:none}
+#quickWrap[hidden]{display:none!important}#legacyLog[hidden],#addSheet[hidden]{display:none}
+/* Drop-downs: one tap opens and closes, anywhere on the row */
+summary{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+summary *{pointer-events:none}
+.fg summary{min-height:52px}
+.qdd{margin-top:10px}
+.qdd summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-weight:700;color:var(--mute);font-size:14px}
+.qdd summary::-webkit-details-marker{display:none}
+.qdd summary::after{content:'';width:7px;height:7px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .15s;margin:-3px 0 0 2px}
+.qdd[open] summary::after{transform:rotate(-135deg);margin-top:3px}
 .qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
 .qf{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:8px 12px;text-align:left;font-size:14px}
 .qf span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.qf b{flex:none;color:var(--boldc,var(--ink))}.qf.qm{background:var(--soft)}
@@ -272,7 +281,7 @@ body.noscroll{overflow:hidden}
     <div class="qrow2"><button class="scanbig" id="qScan" type="button"><svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true"><path d="M2 1v20M5.5 1v20M8 1v20M12 1v20M14.5 1v20M18 1v20M21 1v20M23.5 1v20M26 1v20" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 1v20M14.5 1v20M23.5 1v20" stroke="currentColor" stroke-width="3"/></svg><span>Scan barcode</span></button><button class="calbig" id="qCal" type="button">Calories</button></div>
     <div class="qrow wt"><button class="btn ghost" id="wQuick" data-water="1" type="button" aria-label="Add a glass of water"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M13 3C13 3 5 11.6 5 16.5a8 8 0 0 0 16 0C21 11.6 13 3 13 3z" fill="#F07BA6"/><ellipse cx="9.6" cy="16.6" rx="1.8" ry="3" fill="#fff" opacity=".7"/><circle cx="21.5" cy="7" r="5.5" fill="#A3154F"/><path d="M21.5 4.6v4.8M19.1 7h4.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><span id="wQuickN">0/8</span></button><button class="btn ghost wminus" id="wMinus" data-water="-1" type="button" aria-label="Remove a glass of water" hidden>−</button></div>
     <div class="small" id="logState"></div>
-    <div id="quickWrap" hidden><div class="lbl" style="margin-top:6px">Tap to add again</div><div class="qgrid" id="qgrid"></div></div>
+    <details id="quickWrap" class="qdd" hidden><summary>Tap to add again</summary><div class="qgrid" id="qgrid"></div></details>
   </div>
   <div id="legacyLog" hidden>
   <div class="card logbox">
@@ -985,7 +994,8 @@ function foodListHTML(d){if(!d.foods.length)return '<p class="small">Nothing yet
   return order.map(k=>{const rows=g[k],tot=rows.reduce((a,[f])=>a+(f.q?0:(+f.c||0)),0),open=k in flOpen?flOpen[k]:k===last;
     return `<details class="fg" data-fg="${k}"${open?' open':''}><summary><span class="fgn">${k}</span><span class="fgc">${rows.length===1?'1 food':rows.length+' foods'}</span><b>${fmt(tot)}</b></summary>`+
       rows.map(([f,i])=>`<div class="frw"><button type="button" class="fr" data-edf="${i}"><span class="frn">${esc(f.n)}${f.p?`<small class="pt"> · ${esc(f.p)} g protein</small>`:''}</span>${f.q?'<span class="qtag">? cal</span>':`<span class="frc">${fmt(f.c)}</span>`}</button>${f.q?'':`<span class="stp"><button type="button" data-fm="${i}" aria-label="Less">−</button><button type="button" data-fp="${i}" aria-label="More">+</button></span>`}</div>`).join('')+'</details>'}).join('')}
-document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('details.fg>summary');if(sm){const el=sm.parentNode;flOpen[el.dataset.fg]=!el.open}},true);
+// Open and close every drop-down ourselves, so one tap always works
+document.addEventListener('click',e=>{const sm=e.target.closest&&e.target.closest('details>summary');if(!sm)return;const el=sm.parentNode;e.preventDefault();el.open=!el.open;if(el.matches('details.fg'))flOpen[el.dataset.fg]=el.open},true);
 const prevKey=()=>{const d=parse(today);d.setDate(d.getDate()-1);return key(d)};
 function renderYesterday(){const y=(S.days[prevKey()]||{}).foods||[],el=$('yList');
   $('yBtn').hidden=!y.length;
